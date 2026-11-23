@@ -1,3 +1,6 @@
 pandas
 ipykernel
 numpy
+pyyaml
+matplotlib
+pytest
