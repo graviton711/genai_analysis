@@ -51,13 +51,15 @@ flowchart TD
 Ba thành viên code song song dựa trên 2 lược đồ cột cố định sau:
 
 ```text
-[Sơn: nap_du_lieu()] -> [Khoa: lam_sach()]
+[Sơn: nap_du_lieu()] -> [Khoa: lam_sach()]  (16 cột)
   cik, symbol, ten_cong_ty, gics_sector, gics_sub_industry,
-  tag, unit, form, fy, fp, start, end, filed, val, so_ho_so_genai_nam
+  tag, unit, form, fy, fp, start, end, filed, val,
+  so_ho_so_genai_nam, tong_ho_so_genai_23_26
 
-[Khoa: lam_sach()] -> [Đạt: tong_hop() / tra_loi_cau_hoi() / ve_bieu_do()]
+[Khoa: lam_sach()] -> [Đạt: tong_hop() / tra_loi_cau_hoi() / ve_bieu_do()]  (11 cột)
   cik, symbol, ten_cong_ty, gics_sector, gics_sub_industry,
-  chi_tieu, nam_tai_chinh, val, so_ho_so_genai_nam, giai_doan
+  chi_tieu, nam_tai_chinh, val, so_ho_so_genai_nam,
+  tong_ho_so_genai_23_26, giai_doan
 ```
 
 ## 4. Khung lớp và hàm cần code theo từng thành viên
@@ -68,50 +70,85 @@ Phụ trách cấu hình, hệ ngoại lệ, lớp trừu tượng nạp dữ li
 
 ```python
 # src/sec_genai/lop_co_so.py
-class LoiDuAnError(Exception): ...
-class LoiCauHinhError(LoiDuAnError): ...
-class ThieuCotError(LoiDuAnError): ...
-class LoiDuLieuError(LoiDuAnError): ...
+class LoiDuAnError(Exception): ...         # Ngoại lệ gốc của toàn dự án
+class LoiCauHinhError(LoiDuAnError): ...   # Lỗi khi thiếu tệp hoặc thiếu khóa trong cau_hinh.yaml
+class ThieuCotError(LoiDuAnError): ...     # Lỗi khi DataFrame thiếu cột bắt buộc
+class LoiDuLieuError(LoiDuAnError): ...    # Lỗi khi bảng rỗng, tệp không tồn tại, hoặc cột toàn NaN
 
 class BoNapDuLieu(ABC):
     @abstractmethod
     def nap(self, duong_dan: Path) -> pd.DataFrame: ...
+    # Giao diện chung: mọi lớp con phải cài đè để đọc nguồn của mình thành DataFrame
+
     def kiem_tra_duong_dan(self, duong_dan: Path) -> None: ...
+    # Kiểm tra tệp/thư mục có tồn tại không; không có thì phát LoiDuLieuError
+
     def kiem_tra_cot(self, df: pd.DataFrame, cot_can: list[str], ten_nguon: str) -> None: ...
+    # Kiểm tra đủ các cột bắt buộc; thiếu cột nào thì phát ThieuCotError nêu rõ tên cột & nguồn
+
     def __repr__(self) -> str: ...
+    # Trả chuỗi mô tả ngắn tên lớp để ghi log và debug (VD: "NapSecFacts()")
+
 
 # src/sec_genai/cau_hinh.py
 class CauHinh:
     @classmethod
     def tu_yaml(cls, duong_dan: str | Path) -> "CauHinh": ...
+    # Đọc tệp cau_hinh.yaml, kiểm tra đủ khóa bắt buộc và trả về đối tượng CauHinh
+
     @property
     def anh_xa_tag(self) -> dict[str, list[str]]: ...
+    # Trả bảng ánh xạ từ 4 chỉ tiêu chuẩn (revenue, rd, capex, net_income) sang danh sách tag XBRL
+
     @property
     def seed(self) -> int: ...
+    # Trả giá trị seed cố định để đảm bảo chạy lại ra đúng kết quả
+
     def __getitem__(self, khoa: str) -> object: ...
+    # Cho phép truy cập nhanh tham số kiểu cau_hinh["nam_bat_dau"]; không có khóa thì phát LoiCauHinhError
+
+    def __eq__(self, other: object) -> bool: ...
+    # So sánh 2 đối tượng CauHinh có cùng nội dung cấu hình hay không (dùng trong pytest)
+
     def __repr__(self) -> str: ...
+    # Trả mô tả ngắn cấu hình đang nạp để ghi nhật ký (VD: "CauHinh(seed=20262, nam=2018..2026)")
+
 
 # src/sec_genai/nap.py
 class NapSecFacts(BoNapDuLieu):
-    def nap(self, duong_dan: Path) -> pd.DataFrame: ...       # lam phang us-gaap tu JSON
+    def nap(self, duong_dan: Path) -> pd.DataFrame: ...
+    # Đọc 1 tệp hoặc cả thư mục JSON companyfacts, làm phẳng nhánh us-gaap thành bảng phẳng
+
     @staticmethod
-    def chuan_hoa_cik(cik: int | str) -> str: ...             # dem 0 thanh 10 ky tu
+    def chuan_hoa_cik(cik: int | str) -> str: ...
+    # Đổi mọi dạng CIK (int hoặc chuỗi ngắn) thành chuỗi đúng 10 chữ số đệm 0 ở đầu (VD: "0001045810")
 
 class NapSecEfts(BoNapDuLieu):
-    def nap(self, duong_dan: Path) -> pd.DataFrame: ...       # dem so_ho_so_genai theo (cik, nam)
+    def nap(self, duong_dan: Path) -> pd.DataFrame: ...
+    # Đọc offline các tệp JSON trong efts/, đếm số hồ sơ nhắc GenAI theo từng cặp (cik, năm nộp)
 
 class NapSp500Csv(BoNapDuLieu):
-    def nap(self, duong_dan: Path) -> pd.DataFrame: ...       # doc CSV GICS, chuan hoa CIK
+    def nap(self, duong_dan: Path) -> pd.DataFrame: ...
+    # Đọc sp500_constituents.csv, chuẩn hóa CIK và đổi tên cột sang không dấu (gics_sector, ...)
 
-class BoHopNhatNguon:                                         # quan he chua (composition)
-    def __init__(self, cau_hinh: CauHinh, nap_facts: BoNapDuLieu,
-                 nap_efts: BoNapDuLieu, nap_sp500: BoNapDuLieu) -> None: ...
-    def hop_nhat(self, thu_muc_tho: Path) -> pd.DataFrame: ... # khu trung CIK S&P 500 roi merge
+class BoHopNhatNguon:  # Quan hệ chứa: nhận CauHinh và 3 đối tượng BoNapDuLieu qua __init__
+    def __init__(
+        self,
+        cau_hinh: CauHinh,
+        nap_facts: BoNapDuLieu,
+        nap_efts: BoNapDuLieu,
+        nap_sp500: BoNapDuLieu,
+    ) -> None: ...
 
-def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame: ...   # vo mong, khong ghi tep
+    def hop_nhat(self, thu_muc_tho: Path) -> pd.DataFrame: ...
+    # Nạp 3 nguồn, khử trùng CIK bảng S&P 500 trước khi merge; ghép so_ho_so_genai_nam theo (cik, năm)
+    # và ghép thêm tong_ho_so_genai_23_26 trực tiếp theo cik để không rơi hồ sơ GenAI năm 2026 chưa có 10-K
+
+def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame: ...
+# Hàm vỏ mỏng công khai (không ghi tệp): nhận thư mục thì gọi BoHopNhatNguon, nhận tệp lẻ thì gọi lớp con tương ứng
 ```
 
-Ngoài ra cần hoàn thiện `cau_hinh.yaml` (đường dẫn tương đối, `seed`, ngưỡng ngày `330–385`, bảng ánh xạ tag gồm cả `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` và `PaymentsToAcquireProductiveAssets`), `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai), `chay.py` (`argparse` 5 giai đoạn, `logging`, xuất `ket_qua/tom_tat.json`, bắt `LoiDuAnError` trả mã thoát khác 0), `tests/du_lieu_mau/` (< 100 KB/tệp) và `tests/test_nap.py` (≥ 3 test).
+Ngoài ra cần hoàn thiện `cau_hinh.yaml` (đường dẫn tương đối, `seed`, ngưỡng ngày `330–385`, bảng ánh xạ tag gồm cả `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` và `PaymentsToAcquireProductiveAssets`), `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai), `chay.py` (`argparse` 5 giai đoạn, `logging`, xuất `ket_qua/tom_tat.json`, bắt `LoiDuAnError` trả mã thoát khác 0) và `tests/test_nap.py` (≥ 3 test chạy trên `tests/du_lieu_mau/raw_mau/`).
 
 ### 4.2 Trần Đăng Khoa (`25280021`)
 
@@ -119,22 +156,30 @@ Phụ trách làm sạch 4 nhóm khuyết tật XBRL, thống kê trước/sau v
 
 ```python
 # src/sec_genai/lam_sach.py
-class BoLamSach:                                              # quan he chua: nhan CauHinh
+class BoLamSach:  # Quan hệ chứa: nhận CauHinh qua __init__
     def __init__(self, cau_hinh: CauHinh) -> None: ...
-    def xu_ly(self, df: pd.DataFrame) -> pd.DataFrame: ...    # lam viec tren df.copy(), idempotent
+
+    def xu_ly(self, df: pd.DataFrame) -> pd.DataFrame: ...
+    # Chạy đủ 5 bước làm sạch trên bản sao df.copy() (không sửa df gốc, gọi 2 lần ra kết quả như nhau)
+
     @property
     def bao_cao_gan_nhat(self) -> dict[str, int]: ...
-    def __len__(self) -> int: ...                             # so quy tac lam sach dang ap dung
-    def __repr__(self) -> str: ...
+    # Trả từ điển 4 con số thống kê (thiếu, trùng, sai kiểu, chuẩn hóa) của lần chạy xu_ly() gần nhất
 
-def lam_sach(df: pd.DataFrame) -> pd.DataFrame: ...           # vo mong, khong ghi tep, khong sua df
+    def __repr__(self) -> str: ...
+    # Trả mô tả ngắn tham số lọc để ghi log (VD: "BoLamSach(nam=2018..2026, ky=330..385d)")
+
+def lam_sach(df: pd.DataFrame) -> pd.DataFrame: ...
+# Hàm vỏ mỏng công khai: tạo BoLamSach rồi gọi xu_ly(df); không ghi tệp, không làm đổi df truyền vào
+
 def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]: ...
-# Tra ve dung 4 khoa: gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa
+# Hàm vỏ mỏng công khai: trả từ điển đúng 4 khóa số nguyên:
+# {"gia_tri_thieu": int, "ban_ghi_trung": int, "kieu_sai": int, "danh_muc_chuan_hoa": int}
 ```
 
-Thứ tự xử lý trong `BoLamSach.xu_ly`: (1) kiểm tra bảng rỗng / thiếu cột / cột giá trị toàn thiếu; (2) ép kiểu ngày & số, loại ngày lỗi ngoài `[2017, 2026]` như `2199-12-31`; (3) chuẩn hóa `unit` về chữ thường (`usd`) và ánh xạ tag XBRL về 4 tên chuẩn (`revenue`, `rd`, `capex`, `net_income`); (4) loại thiếu `start/end/val`, lọc `form == "10-K"` dài `330–385` ngày, gán `nam_tai_chinh` theo ngày giữa kỳ và chia `giai_doan` (`2018-2022`, `2023-2026`); (5) khử trùng theo `(cik, chi_tieu, nam_tai_chinh)` giữ ưu tiên tag cao nhất và `filed` mới nhất.
+Thứ tự 5 bước trong `BoLamSach.xu_ly`: (1) kiểm tra bảng rỗng / thiếu cột / cột giá trị toàn thiếu; (2) ép kiểu ngày & số, loại ngày lỗi ngoài `[2017, 2026]` như `2199-12-31`; (3) chuẩn hóa `unit` về chữ thường (`usd`) và ánh xạ tag XBRL về 4 tên chuẩn (`revenue`, `rd`, `capex`, `net_income`); (4) loại dòng thiếu `start/end/val`, lọc `form == "10-K"` dài `330–385` ngày, gán `nam_tai_chinh` theo ngày giữa kỳ và chia `giai_doan` (`2018-2022`, `2023-2026`); (5) khử trùng theo `(cik, chi_tieu, nam_tai_chinh)` giữ ưu tiên tag cao nhất và `filed` mới nhất.
 
-Trong `tests/test_lam_sach.py` viết tối thiểu 6 test: đủ 3 ca biên bắt buộc (`test_lam_sach_bang_rong`, `test_lam_sach_thieu_cot`, `test_lam_sach_cot_toan_thieu` dùng `pytest.raises`), kiểm tra bất biến đầu vào, xử lý năm 53 tuần / ngày `2199-12-31`, và **kiểm thử bất biến** so sánh `thong_ke_lam_sach` với đáp số tính tay.
+Trong `tests/test_lam_sach.py` (chạy trên `tests/du_lieu_mau/mau_hop_nhat_tho.csv`), viết tối thiểu 6 test: đủ 3 ca biên bắt buộc (`test_lam_sach_bang_rong`, `test_lam_sach_thieu_cot`, `test_lam_sach_cot_toan_thieu` dùng `pytest.raises`), kiểm tra bất biến đầu vào, xử lý năm 53 tuần / ngày `2199-12-31`, và **kiểm thử bất biến** so sánh `thong_ke_lam_sach` với đáp số tính tay.
 
 ### 4.3 Vũ Tuấn Đạt (`25280097`)
 
@@ -142,55 +187,101 @@ Phụ trách tính chỉ số tài chính bằng NumPy/pandas, tổng hợp kế
 
 ```python
 # src/sec_genai/phan_tich.py
-class BoPhanTich:                                             # quan he chua: nhan CauHinh
+class BoPhanTich:  # Quan hệ chứa: nhận CauHinh qua __init__
     def __init__(self, cau_hinh: CauHinh) -> None: ...
+
     def tinh_chi_so_nam(self, df: pd.DataFrame) -> pd.DataFrame: ...
+    # Xoay bảng về 1 dòng/(cik, nam_tai_chinh), tính vector hóa capex_pct, rd_pct, bien_ln_pct, tang_truong_dt_pct
+
     def tinh_thay_doi_doanh_nghiep(self, df_nam: pd.DataFrame) -> pd.DataFrame: ...
+    # Tính chênh lệch delta (2023–2026 trừ 2018–2022, đơn vị đpt) và giữ cột tong_ho_so_genai_23_26 theo từng công ty
+
     def tong_hop_theo(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame: ...
+    # Nhóm dữ liệu theo danh sách cột `theo` (thiếu cột thì phát ThieuCotError), tính trung bình/trung vị/độ lệch chuẩn
+
     def tra_loi(self, df: pd.DataFrame) -> dict[str, object]: ...
+    # Trả từ điển các số liệu chốt (gồm tương quan Pearson & Spearman) để ghi vào khóa "ket_qua" của tom_tat.json
+
     @property
     def moc_chia_giai_doan(self) -> tuple[int, int]: ...
-    def __eq__(self, other: object) -> bool: ...
+    # Trả cặp mốc chia giai đoạn đọc từ cấu hình (VD: (2022, 2023))
+
     def __repr__(self) -> str: ...
+    # Trả chuỗi mô tả ngắn để ghi log (VD: "BoPhanTich(moc=2018-2022 vs 2023-2026)")
 
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame: ...
+# Hàm vỏ mỏng công khai: tạo BoPhanTich rồi gọi tong_hop_theo(df, theo)
+
 def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]: ...
+# Hàm vỏ mỏng công khai: tạo BoPhanTich rồi gọi tra_loi(df)
+
 
 # src/sec_genai/bieu_do.py
-class BoVeBieuDo:                                             # quan he chua: nhan CauHinh
+class BoVeBieuDo:  # Quan hệ chứa: nhận CauHinh qua __init__
     def __init__(self, cau_hinh: CauHinh) -> None: ...
+
     def ve_tat_ca(self, df: pd.DataFrame, thu_muc_ra: Path) -> list[Path]: ...
+    # Vẽ và lưu 4 ảnh .png (>= 150 dpi, không plt.show()) vào thu_muc_ra; trả danh sách đường dẫn tệp đã tạo
+
     def __repr__(self) -> str: ...
+    # Trả mô tả ngắn để ghi log (VD: "BoVeBieuDo(dpi=150)")
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]: ...
+# Hàm vỏ mỏng công khai: chỉ ghi tệp biểu đồ vào thu_muc_ra và trả list[Path]
 ```
 
 Bốn biểu đồ xuất vào `thu_muc_ra` (≥ 150 dpi, đủ nhãn trục, đơn vị, chú giải, không `plt.show()`, đóng figure sau khi lưu): `h1_capex_rd_theo_nganh.png` (cột nhóm 2 giai đoạn theo GICS), `h2_bien_loi_nhuan_tang_truong.png` (thanh ngang xếp hạng mức thay đổi theo doanh nghiệp), `h3_ho_so_genai_theo_nam.png` (đường xu hướng hồ sơ GenAI 2018–2026 theo ngành), `h4_tuong_quan_genai_dau_tu.png` (scatter số hồ sơ GenAI 2023–2026 với `delta_capex_pct`).
 
-Trong `tests/test_phan_tich.py` (≥ 4 test) và `tests/test_bieu_do.py` (≥ 2 test dùng `tmp_path`), phủ cả ca thường và ca biên (`ThieuCotError`, `LoiDuLieuError` với bảng rỗng).
+Trong `tests/test_phan_tich.py` (≥ 4 test) và `tests/test_bieu_do.py` (≥ 2 test dùng `tmp_path`), chạy trên `tests/du_lieu_mau/mau_du_lieu_sach.csv`, phủ cả ca thường và ca biên (`ThieuCotError`, `LoiDuLieuError` với bảng rỗng).
 
 ## 5. Chú thích thuật ngữ tài chính & công thức
 
-**Thuật ngữ SEC & S&P 500:**
-`SEC EDGAR` là hệ thống báo cáo bắt buộc của Ủy ban Chứng khoán Mỹ. `CIK` là mã công ty 10 chữ số duy nhất (không bị trùng như cổ phiếu đa hạng `GOOG`/`GOOGL`). `XBRL (us-gaap)` là tên thẻ kế toán chuẩn Mỹ (cùng 1 chỉ tiêu nhưng doanh nghiệp có thể dùng nhiều tag khác nhau). `10-K` là báo cáo cả năm đã kiểm toán; `10-Q` là báo cáo quý thường chứa số liệu cộng dồn từ đầu năm (`YTD`) và thiếu quý 4 riêng; `10-Q/A` là bản sửa đổi; `8-K` là báo cáo sự kiện lớn. Trong `10-K` luôn lặp lại số liệu 2 năm trước để đối chiếu nên phải giữ bản có ngày nộp (`filed`) mới nhất. `GICS` là chuẩn phân ngành 2 cấp (`Sector` và `Sub-Industry`).
+### 5.1 Thuật ngữ nguồn dữ liệu SEC & S&P 500
 
-**Các chỉ tiêu gốc (đơn vị: USD):**
-`revenue` là doanh thu bán hàng và dịch vụ. `capex` (Capital Expenditure) là tiền đầu tư tài sản cố định dài hạn như trung tâm dữ liệu AI, máy chủ, nhà máy chip. `rd` (Research & Development) là chi phí nghiên cứu phát triển công nghệ/sản phẩm mới (riêng `AMZN` không tách tag GAAP nên giữ `NaN`, không điền `0`). `net_income` là lợi nhuận ròng sau thuế.
+**SEC EDGAR:** Hệ thống lưu trữ và công bố báo cáo tài chính bắt buộc của Ủy ban Chứng khoán Mỹ (SEC) đối với mọi doanh nghiệp niêm yết tại Mỹ.
 
-**Công thức dùng trong mã:**
+**CIK (Central Index Key):** Mã định danh duy nhất gồm 10 chữ số do SEC cấp cho mỗi công ty (VD: NVIDIA là `0001045810`). Khác với mã cổ phiếu (`symbol`) có thể bị đổi hoặc trùng nhiều hạng cổ phiếu (`GOOG`/`GOOGL`), `CIK` cố định nên dùng làm khóa ghép chính.
+
+**XBRL & Tag (`us-gaap`):** Chuẩn gắn thẻ dữ liệu số trong báo cáo tài chính Mỹ. Mỗi khoản mục (doanh thu, R&D...) gắn một tên thẻ (`tag`), nhưng các doanh nghiệp khác nhau có thể dùng tên thẻ khác nhau cho cùng một khoản mục (cần bảng ánh xạ trong `cau_hinh.yaml`).
+
+**`10-K`:** Báo cáo tài chính **thường niên (cả năm)** đã kiểm toán — nguồn chính để tính các chỉ tiêu theo năm trong đồ án.
+
+**`10-Q` & `YTD`:** Báo cáo tài chính **theo quý** (chưa kiểm toán), thường chứa số liệu cộng dồn từ đầu năm (`Year-To-Date`: 6 tháng, 9 tháng) và không có quý 4 riêng, nên bị loại khi tính chỉ tiêu năm.
+
+**`10-Q/A`, `10-K/A`:** Bản nộp **sửa đổi / đính chính** của báo cáo trước đó.
+
+**`8-K`:** Báo cáo **sự kiện trọng yếu** (ra mắt sản phẩm AI lớn, hợp tác chiến lược, thay đổi lãnh đạo...), dùng cùng `10-K`/`10-Q` để đếm mật độ hồ sơ đề cập Generative AI.
+
+**Kỳ so sánh & ngày `filed`:** Mỗi bản `10-K` luôn in lại số liệu 2 năm trước để đối chiếu, làm cùng một năm bị lặp lại nhiều dòng trong JSON; cần chọn dòng có ngày nộp (`filed`) mới nhất.
+
+**Năm tài chính 53 tuần:** Một số công ty kết thúc năm vào cuối tháng 12 hoặc đầu tháng 1 năm sau (VD: FY2020 của `JNJ` chạy từ `2019-12-30` đến `2021-01-03`). Lấy năm theo ngày giữa kỳ giúp tránh va chạm với FY2021.
+
+**GICS:** Chuẩn phân ngành toàn cầu gồm 2 cấp dùng để so sánh nhóm doanh nghiệp: ngành lớn (`GICS Sector`) và phân ngành chi tiết (`GICS Sub-Industry`).
+
+### 5.2 Các chỉ tiêu tài chính gốc (đơn vị: USD)
+
+**`revenue` (Doanh thu):** Tổng tiền bán hàng hóa và cung cấp dịch vụ trong năm tài chính.
+
+**`capex` (Chi tiêu vốn — Capital Expenditure):** Tiền đầu tư mua sắm, xây dựng tài sản cố định dài hạn (trung tâm dữ liệu AI, máy chủ GPU, nhà máy sản xuất chip, thiết bị).
+
+**`rd` (Nghiên cứu & Phát triển — Research & Development):** Chi phí nghiên cứu công nghệ, mô hình, sản phẩm mới. Riêng `AMZN` không tách tag R&D chuẩn GAAP mà gộp chung vào khoản mục công nghệ & hạ tầng nên giữ `NaN` (không điền `0`).
+
+**`net_income` (Lợi nhuận ròng):** Lợi nhuận cuối cùng sau khi trừ mọi chi phí hoạt động, R&D, lãi vay và thuế.
+
+### 5.3 Công thức dùng trong mã
 
 ```text
-nam_tai_chinh      = (start + (end - start) / 2).year           # tranh va cham nam 53 tuan (VD: JNJ)
-capex_pct          = (capex / revenue) * 100                    # don vi: %
-rd_pct             = (rd / revenue) * 100                       # don vi: %
-bien_ln_pct        = (net_income / revenue) * 100               # don vi: %
+nam_tai_chinh      = (start + (end - start) / 2).year           # Tránh va chạm năm 53 tuần (VD: JNJ)
+capex_pct          = (capex / revenue) * 100                    # Đơn vị: %
+rd_pct             = (rd / revenue) * 100                       # Đơn vị: %
+bien_ln_pct        = (net_income / revenue) * 100               # Đơn vị: %
 tang_truong_dt_pct = (revenue_t - revenue_{t-1}) / revenue_{t-1} * 100
 
 delta_X            = mean(X trong 2023..2026) - mean(X trong 2018..2022)
-                     # don vi: diem phan tram (dpt). VD: 10% -> 15% la +5 dpt
+                     # Đơn vị: điểm phần trăm (đpt). VD: 10% -> 15% là +5 đpt
 
-pearson            = s1.corr(s2)                                # tuong quan tuyen tinh [-1, 1]
-spearman           = s1.rank().corr(s2.rank())                  # tuong quan thu hang, it nhay ngoai lai, khong can scipy
+pearson            = s1.corr(s2)                                # Tương quan tuyến tính trong [-1, 1]
+spearman           = s1.rank().corr(s2.rank())                  # Tương quan thứ hạng, ít nhạy ngoại lai, không cần scipy
 ```
 
 ## 6. Quy ước phối hợp & Git
