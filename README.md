@@ -1,35 +1,44 @@
-# <Tên đề tài>
+# Phân tích chuyển dịch cơ cấu đầu tư và mức độ hiện diện của Generative AI ở các doanh nghiệp S&P 500 giai đoạn 2018–2026
 
-<!-- TODO: thay H1 bằng tên đề tài; đổi tên thư mục/repo thành nhom<NN>_<chu_de>.
-     Tám tiêu đề H2 bên dưới phải giữ nguyên chữ và thứ tự như mục 6.1 của đề bài. -->
+> **Trạng thái hiện tại:** Đã hoàn tất khảo sát dữ liệu mẫu (27 doanh nghiệp S&P 500) và chốt kiến trúc lớp. Toàn bộ tệp trong `src/`, `tests/`, `cau_hinh.yaml`, `chay.py` đang ở trạng thái khung rỗng chờ cài đặt (cần đổi tên thư mục `src/nha_thau/` hiện có thành `src/sec_genai/` để khớp đề tài).
 
 ## Cau hoi phan tich
 
-1. **TODO:** câu hỏi 1 — nêu rõ đơn vị phân tích, biến mục tiêu và phạm vi dữ liệu.
-2. **TODO:** câu hỏi 2.
-3. **TODO:** câu hỏi 3 (không quá 5 câu hỏi).
+1. **Chuyển dịch cơ cấu đầu tư và hiệu quả tài chính (2018–2022 vs 2023–2026):** So với giai đoạn 2018–2022, trong giai đoạn 2023–2026 tỷ trọng chi tiêu vốn (`CapEx / Doanh thu`), chi phí nghiên cứu (`R&D / Doanh thu`) và biên lợi nhuận ròng (`Net Income / Doanh thu`) của các nhóm phân ngành GICS trong tập ~27–28 doanh nghiệp S&P 500 thay đổi bao nhiêu điểm phần trăm, và doanh nghiệp nào có mức dịch chuyển lớn nhất?
+2. **Đối chiếu mức độ đề cập Generative AI với hành động đầu tư thực tế (2023–2026):** Mật độ hồ sơ SEC (`10-K`, `10-Q`, `8-K`) đề cập Generative AI (`"generative AI" OR "GenAI" OR "large language model"`) chênh lệch bao nhiêu lần giữa các nhóm ngành GICS, và hệ số tương quan (Pearson, Spearman) giữa số hồ sơ này với mức thay đổi tỷ trọng `CapEx / Doanh thu`, `R&D / Doanh thu` là bao nhiêu?
 
 ## Nguon du lieu
 
 | Nguồn | Đường dẫn | Giấy phép | Ghi chú |
 | --- | --- | --- | --- |
-| **TODO:** tên nguồn | `data/raw/<ten_tep>` | **TODO** | **TODO** |
-| **TODO:** nguồn ngoài | `data/external/<ten_tep>` | **TODO** | bảng tra cứu |
+| SEC EDGAR XBRL Company Facts API | `data/raw/facts/CIK*.json` ([Tài liệu API](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)) | Public Domain (US Government) | JSON lồng sâu, tải không cần API key (bắt buộc header `User-Agent`), ~110 MB cho 27 doanh nghiệp, cập nhật tới 11/2026. |
+| SEC EDGAR Full-Text Search (EFTS) API | `data/raw/efts/*.json` ([Cổng tìm kiếm EFTS](https://www.sec.gov/edgar/search/)) | Public Domain (US Government) | REST API phân trang (`efts.sec.gov/LATEST/search-index`), lưu bộ đệm cục bộ vào `data/raw/efts/` để chạy offline. |
+| S&P 500 Companies GICS Constituents | `data/raw/sp500_constituents.csv` ([Kho nguồn](https://github.com/datasets/s-and-p-500-companies)) | ODC-PDDL / Public Domain | CSV 503 dòng, 8 cột (`Symbol`, `GICS Sector`, `GICS Sub-Industry`, `CIK`...), ghép với dữ liệu SEC qua khóa `CIK`. |
 
 ## Cach chay
 
-Chạy từ thư mục gốc của kho mã, trên PowerShell:
+Chạy từ thư mục gốc của kho mã trên PowerShell:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python chay.py
+python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
 ```
 
-Đặt dữ liệu thô vào `data/raw/` trước khi chạy (xem mục **Nguon du lieu**). Toàn bộ đầu ra được sinh lại trong `ket_qua/`; xoá ba thư mục `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại một lệnh trên phải tạo lại đủ.
+Chạy từng giai đoạn riêng lẻ hoặc kiểm thử:
 
-Sau khi thêm hoặc đổi thư viện, ghim lại phiên bản:
+```powershell
+python chay.py --giai-doan nap
+python chay.py --giai-doan lam-sach
+python chay.py --giai-doan phan-tich
+python chay.py --giai-doan bieu-do
+pytest -q
+```
+
+Đặt dữ liệu thô đã tải vào `data/raw/` trước khi chạy (`facts/`, `efts/` và `sp500_constituents.csv`). Xóa sạch `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại lệnh `--giai-doan tat-ca` (không cần mạng) phải tái tạo đầy đủ đầu ra trong dưới 5 phút.
+
+Sau khi thêm hoặc cập nhật thư viện, ghim lại phiên bản chính xác:
 
 ```powershell
 pip freeze > requirements.txt
@@ -38,7 +47,7 @@ pip freeze > requirements.txt
 ## Cau truc thu muc
 
 ```text
-<ten_repo>/
+nhom29_sec_genai/
 |-- README.md
 |-- PHAN_CONG.md
 |-- requirements.txt
@@ -46,21 +55,21 @@ pip freeze > requirements.txt
 |-- chay.py
 |-- .gitignore
 |-- data/
-|   |-- raw/
+|   |-- raw/                  # chi doc: facts/, efts/, sp500_constituents.csv
 |   |-- external/
-|   |-- interim/
-|   `-- processed/
+|   |-- interim/              # sinh ra tu ma (bang hop nhat tho)
+|   `-- processed/            # sinh ra tu ma (bang sach cho phan tich)
 |-- src/
-|   `-- nha_thau/
-|       |-- __init__.py
-|       |-- cau_hinh.py
-|       |-- lop_co_so.py
-|       |-- nap.py
-|       |-- lam_sach.py
-|       |-- phan_tich.py
-|       `-- bieu_do.py
+|   `-- sec_genai/            # ke hoach doi ten tu src/nha_thau/
+|       |-- __init__.py       # xuat dung 6 ham cong khai vo mong
+|       |-- cau_hinh.py       # lop CauHinh
+|       |-- lop_co_so.py      # lop truu tuong BoNapDuLieu va he ngoai le
+|       |-- nap.py            # NapSecFacts, NapSecEfts, NapSp500Csv, BoHopNhatNguon
+|       |-- lam_sach.py       # BoLamSach
+|       |-- phan_tich.py      # BoPhanTich
+|       `-- bieu_do.py        # BoVeBieuDo
 |-- tests/
-|   |-- du_lieu_mau/
+|   |-- du_lieu_mau/          # tep mau nho (< 100 KB/tep)
 |   |-- test_nap.py
 |   |-- test_lam_sach.py
 |   |-- test_phan_tich.py
@@ -68,10 +77,10 @@ pip freeze > requirements.txt
 |-- notebooks/
 |   `-- 1.0-khao-sat-ban-dau.ipynb
 |-- ket_qua/
-|   |-- hinh/
-|   |-- bang/
-|   |-- tom_tat.json
-|   `-- nhat_ky.log
+|   |-- hinh/                 # 4 bieu do png (>= 150 dpi)
+|   |-- bang/                 # cac bang tong hop csv
+|   |-- tom_tat.json          # tong hop so lieu chinh
+|   `-- nhat_ky.log           # nhat ky chay bang logging
 `-- tai_lieu/
     |-- BAO_CAO.pdf
     |-- SLIDE.pdf
@@ -80,38 +89,51 @@ pip freeze > requirements.txt
 
 ## Danh sach lop
 
+*(Kế hoạch kiến trúc — cần cập nhật trạng thái khi hoàn tất cài đặt mã.)*
+
 | Lớp | Tệp | Trách nhiệm |
 | --- | --- | --- |
-| **TODO:** `LopCoSo` | `src/nha_thau/lop_co_so.py` | **TODO:** một câu. |
-| **TODO:** lớp con nạp dữ liệu | `src/nha_thau/nap.py` | **TODO:** một câu. |
-| **TODO:** lớp làm sạch | `src/nha_thau/lam_sach.py` | **TODO:** một câu. |
-| **TODO:** lớp phân tích | `src/nha_thau/phan_tich.py` | **TODO:** một câu. |
-| **TODO:** lớp biểu đồ | `src/nha_thau/bieu_do.py` | **TODO:** một câu. |
-
-Bảng này phải khớp với lớp thật trong mã.
+| `CauHinh` | `src/sec_genai/cau_hinh.py` | Đọc, kiểm tra tính hợp lệ và cung cấp đường dẫn, ngưỡng, danh sách cột, ánh xạ tag XBRL và `seed` từ `cau_hinh.yaml`. |
+| `LoiDuAnError` *(và các lớp con `LoiCauHinhError`, `ThieuCotError`, `LoiDuLieuError`)* | `src/sec_genai/lop_co_so.py` | Định nghĩa hệ ngoại lệ riêng của chương trình để báo lỗi rõ tệp, cột và ngăn ngoại lệ thô tràn ra màn hình. |
+| `BoNapDuLieu` *(ABC)* | `src/sec_genai/lop_co_so.py` | Quy định giao diện trừu tượng (`nap`) và kiểm tra tệp/cột dùng chung cho mọi bộ nạp nguồn dữ liệu. |
+| `NapSecFacts` | `src/sec_genai/nap.py` | Kế thừa `BoNapDuLieu`, đọc và làm phẳng tệp JSON `companyfacts` (`us-gaap`) của SEC thành bảng giao dịch phẳng. |
+| `NapSecEfts` | `src/sec_genai/nap.py` | Kế thừa `BoNapDuLieu`, đọc bộ đệm JSON kết quả tìm kiếm phân trang SEC EFTS và tổng hợp số hồ sơ đề cập Generative AI. |
+| `NapSp500Csv` | `src/sec_genai/nap.py` | Kế thừa `BoNapDuLieu`, đọc bảng danh mục phân ngành GICS của S&P 500 từ tệp CSV. |
+| `BoHopNhatNguon` | `src/sec_genai/nap.py` | Chứa `CauHinh` và các đối tượng `BoNapDuLieu` để nạp, đối chiếu khóa `cik` và hợp nhất (`merge`) các nguồn dữ liệu. |
+| `BoLamSach` | `src/sec_genai/lam_sach.py` | Chứa `CauHinh` để xử lý không làm biến đổi đầu vào 4 nhóm khuyết tật dữ liệu XBRL/S&P 500 và ghi nhận thống kê làm sạch. |
+| `BoPhanTich` | `src/sec_genai/phan_tich.py` | Chứa `CauHinh` để tính các chỉ số tài chính vector hóa bằng NumPy, tổng hợp theo nhóm GICS và tính hệ số tương quan. |
+| `BoVeBieuDo` | `src/sec_genai/bieu_do.py` | Chứa `CauHinh` để dựng và xuất 4 biểu đồ `.png` (≥ 150 dpi) phục vụ trực tiếp hai câu hỏi phân tích. |
 
 ## Quyet dinh lam sach du lieu
 
+*(Các số liệu trước làm sạch dưới đây đo trực tiếp từ khảo sát 27 doanh nghiệp S&P 500 trên 426.727 dòng XBRL từ năm 2017; cột số liệu sau làm sạch sẽ cập nhật khớp `ket_qua/tom_tat.json` sau khi chạy pipeline.)*
+
 | Khuyết tật gặp phải | Cách xử lý | Lý do chọn cách đó |
 | --- | --- | --- |
-| **TODO:** ví dụ thiếu giá trị ở cột giá | **TODO:** bỏ dòng / điền trung vị | **TODO:** vì sao |
-| **TODO:** trùng bản ghi | **TODO** | **TODO** |
-| **TODO:** kiểu dữ liệu sai | **TODO** | **TODO** |
-
-Ghi kèm số liệu trước và sau khi làm sạch cho từng khuyết tật.
+| **Giá trị thiếu**: Khuyết `fy` (2.763 dòng), `fp` (2.763 dòng), `start` (175.823 dòng — chỉ tiêu thời điểm trên bảng cân đối kế toán); một số mã như `AMZN` không báo cáo tag R&D chuẩn US-GAAP. | Loại bỏ bản ghi thiếu `start` hoặc `end` khi tính chỉ tiêu lưu chuyển/kết quả kinh doanh theo kỳ; giữ `NaN` (không điền 0) cho R&D của `AMZN` và loại riêng khỏi mẫu tính trung bình R&D. | Chỉ tiêu kết quả kinh doanh (`Revenue`, `R&D`, `CapEx`, `Net Income`) bắt buộc có khoảng thời gian `[start, end]`; điền 0 cho `AMZN` sẽ làm méo trung bình ngành vì doanh nghiệp có chi R&D nhưng gộp vào khoản mục khác. |
+| **Bản ghi trùng**: 198.556 dòng trùng (46,5%) trên `(cik, tag, unit, start, end)` do báo cáo kỳ so sánh và bản đính chính `10-Q/A`; 3 `CIK` trùng trong `sp500_constituents.csv` do cổ phiếu đa hạng (`GOOG`/`GOOGL`...). | Khử trùng `sp500_constituents.csv` theo `CIK` trước khi `merge`; với XBRL, sắp xếp theo ưu tiên tag và ngày `filed` giảm dần rồi giữ bản ghi nộp mới nhất cho mỗi `(cik, chỉ tiêu, năm tài chính)`. | Không khử trùng `CIK` trước khi `merge` sẽ nhân bản số dòng bảng kết quả; giữ ngày `filed` mới nhất đảm bảo lấy số liệu đã kiểm toán/điều chỉnh sau cùng. |
+| **Kiểu dữ liệu sai & dị thường thời gian**: Khóa `CIK` ở CSV là `int64` còn ở SEC JSON là chuỗi 10 ký tự đệm `0`; cột ngày dạng chuỗi; tồn tại ngày lỗi `1900-01-01` → `2199-12-31` ở hồ sơ `ORCL`; kỳ `10-Q` trộn lẫn 3 tháng và cộng dồn YTD; năm tài chính 53 tuần (`JNJ` kết thúc `2021-01-03`). | Chuẩn hóa `cik` về chuỗi 10 ký tự (`zfill(10)`); ép kiểu `datetime`/`float64`; loại bản ghi có `end` ngoài miền hợp lệ (`2017–2026`); chỉ giữ kỳ báo cáo năm `10-K` có độ dài `330–385` ngày và gán năm tài chính theo ngày giữa kỳ `(start + (end - start)/2).year`. | Tránh lệch khóa ghép, loại ngày lỗi hệ thống, tránh cộng đúp kỳ YTD và xử lý triệt để va chạm năm tài chính 53 tuần. |
+| **Danh mục chưa chuẩn hóa**: Doanh nghiệp dùng/đổi nhiều tag XBRL cho cùng 1 chỉ tiêu (VD: `Revenues` vs `RevenueFromContractWithCustomerExcludingAssessedTax`; `ResearchAndDevelopmentExpense` vs `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost`); `unit` lệch chữ hoa/thường (3 cặp như `segment` vs `Segment`). | Ánh xạ danh sách tag đồng nghĩa về 4 chỉ tiêu chuẩn (`revenue`, `rd`, `capex`, `net_income`) theo bảng quy tắc trong `cau_hinh.yaml`; chuẩn hóa `unit` về chữ thường và lọc đúng `usd` cho chỉ tiêu tiền tệ. | Không chuẩn hóa sẽ làm mất chuỗi thời gian của nhiều công ty khi họ đổi chuẩn kế toán (ASC 606) hoặc dùng tag đặc thù phần mềm như `ADBE`. |
 
 ## Ket qua chinh
 
-Các con số dưới đây phải trùng với `ket_qua/tom_tat.json`.
+*(Kế hoạch đầu ra — sẽ điền con số chính xác khớp `ket_qua/tom_tat.json` sau khi hoàn tất cài đặt và chạy `python chay.py --giai-doan tat-ca`.)*
 
-- **TODO:** câu trả lời cho câu hỏi 1 — `<số liệu>`.
-- **TODO:** câu trả lời cho câu hỏi 2 — `<số liệu>`.
-- **TODO:** câu trả lời cho câu hỏi 3 — `<số liệu>`.
+- **Câu hỏi 1 — Chuyển dịch cơ cấu đầu tư & biên lợi nhuận (2023–2026 vs 2018–2022):** `<chờ chạy pipeline — cập nhật từ tom_tat.json: nganh_tang_capex_manh_nhat, delta_capex_tb_dpt, dn_tang_capex_manh_nhat, delta_rd_tb_dpt, delta_bien_ln_tb_dpt>`.
+- **Câu hỏi 2 — Đối chiếu đề cập Generative AI và hành động đầu tư (2023–2026):** `<chờ chạy pipeline — cập nhật từ tom_tat.json: tong_ho_so_genai_2023_2026, dn_nhac_genai_nhieu_nhat, tuong_quan_pearson_capex, tuong_quan_spearman_capex>`.
 
-Biểu đồ: `ket_qua/hinh/<ten_tep>.png`; bảng: `ket_qua/bang/<ten_tep>.csv`.
+Biểu đồ dự kiến:
+- `ket_qua/hinh/h1_capex_rd_theo_nganh.png`
+- `ket_qua/hinh/h2_bien_loi_nhuan_tang_truong.png`
+- `ket_qua/hinh/h3_ho_so_genai_theo_nam.png`
+- `ket_qua/hinh/h4_tuong_quan_genai_dau_tu.png`
+
+Bảng dự kiến:
+- `ket_qua/bang/b1_tong_hop_theo_nganh_gics.csv`
+- `ket_qua/bang/b2_thay_doi_theo_doanh_nghiep.csv`
 
 ## Moi truong
 
-- Python 3.12.8
+- Python 3.12.8 *(đã kiểm chứng trên `.venv`)*
 - Windows 11 (10.0.26200)
 - Cài đặt: `pip install -r requirements.txt`
