@@ -51,13 +51,13 @@ flowchart TD
 Ba thành viên code song song dựa trên 2 lược đồ cột cố định sau:
 
 ```text
-[Sơn: nap_du_lieu()] -> [Khoa: lam_sach()]  (16 cột)
-  cik, symbol, ten_cong_ty, gics_sector, gics_sub_industry,
+[Sơn: nap_du_lieu()] -> [Khoa: lam_sach()]  (17 cột)
+  cik, symbol, ten_cong_ty, gics_sector, gics_sub_industry, nhom_nganh,
   tag, unit, form, fy, fp, start, end, filed, val,
   so_ho_so_genai_nam, tong_ho_so_genai_23_26
 
-[Khoa: lam_sach()] -> [Đạt: tong_hop() / tra_loi_cau_hoi() / ve_bieu_do()]  (11 cột)
-  cik, symbol, ten_cong_ty, gics_sector, gics_sub_industry,
+[Khoa: lam_sach()] -> [Đạt: tong_hop() / tra_loi_cau_hoi() / ve_bieu_do()]  (12 cột)
+  cik, symbol, ten_cong_ty, gics_sector, gics_sub_industry, nhom_nganh,
   chi_tieu, nam_tai_chinh, val, so_ho_so_genai_nam,
   tong_ho_so_genai_23_26, giai_doan
 ```
@@ -141,14 +141,14 @@ class BoHopNhatNguon:  # Quan hệ chứa: nhận CauHinh và 3 đối tượng 
     ) -> None: ...
 
     def hop_nhat(self, thu_muc_tho: Path) -> pd.DataFrame: ...
-    # Nạp 3 nguồn, khử trùng CIK bảng S&P 500 trước khi merge; ghép so_ho_so_genai_nam theo (cik, năm)
-    # và ghép thêm tong_ho_so_genai_23_26 trực tiếp theo cik để không rơi hồ sơ GenAI năm 2026 chưa có 10-K
+    # Nạp 3 nguồn, khử trùng CIK bảng S&P 500 trước khi merge; ánh xạ GICS Sub-Industry -> nhom_nganh (4 nhóm × 11 DN);
+    # ghép so_ho_so_genai_nam theo (cik, năm) và tong_ho_so_genai_23_26 trực tiếp theo cik để không rơi hồ sơ năm 2026
 
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame: ...
 # Hàm vỏ mỏng công khai (không ghi tệp): nhận thư mục thì gọi BoHopNhatNguon, nhận tệp lẻ thì gọi lớp con tương ứng
 ```
 
-Ngoài ra cần hoàn thiện `cau_hinh.yaml` (đường dẫn tương đối, `seed`, ngưỡng ngày `330–385`, bảng ánh xạ tag gồm cả `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` và `PaymentsToAcquireProductiveAssets`), `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai), `chay.py` (`argparse` 5 giai đoạn, `logging`, xuất `ket_qua/tom_tat.json`, bắt `LoiDuAnError` trả mã thoát khác 0) và `tests/test_nap.py` (≥ 3 test chạy trên `tests/du_lieu_mau/raw_mau/`).
+Ngoài ra cần hoàn thiện `cau_hinh.yaml` (đường dẫn tương đối, `seed`, ngưỡng ngày `330–385`, bảng `anh_xa_nhom_nganh` gom 4 nhóm từ `GICS Sub-Industry`, bảng ánh xạ tag gồm cả `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` và `PaymentsToAcquireProductiveAssets`), `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai), `chay.py` (`argparse` 5 giai đoạn, `logging`, xuất `ket_qua/tom_tat.json`, bắt `LoiDuAnError` trả mã thoát khác 0) và `tests/test_nap.py` (≥ 3 test chạy trên `tests/du_lieu_mau/raw_mau/`).
 
 ### 4.2 Trần Đăng Khoa (`25280021`)
 
