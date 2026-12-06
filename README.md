@@ -1,7 +1,5 @@
 # Phân tích chuyển dịch cơ cấu đầu tư và mức độ hiện diện của Generative AI ở các doanh nghiệp S&P 500 giai đoạn 2018–2026
 
-> **Trạng thái hiện tại:** Đã tải đủ dữ liệu thô của **44 doanh nghiệp S&P 500** (chia đều **4 nhóm phân ngành × 11 doanh nghiệp** từ 5 `GICS Sector` / 17 `GICS Sub-Industry`) vào `data/raw/` và chốt kiến trúc lớp. Toàn bộ tệp trong `src/`, `tests/`, `cau_hinh.yaml`, `chay.py` đang ở trạng thái khung rỗng chờ cài đặt (cần đổi tên thư mục `src/nha_thau/` hiện có thành `src/sec_genai/` để khớp đề tài).
-
 ## Cau hoi phan tich
 
 1. **Chuyển dịch cơ cấu đầu tư và hiệu quả tài chính (2018–2022 vs 2023–2026):** So với giai đoạn 2018–2022, trong giai đoạn 2023–2026 tỷ trọng chi tiêu vốn (`CapEx / Doanh thu`), chi phí nghiên cứu (`R&D / Doanh thu`) và biên lợi nhuận ròng (`Net Income / Doanh thu`) giữa **4 nhóm phân ngành GICS** (Bán dẫn & Thiết bị, Phần mềm & Dịch vụ IT, Nền tảng số & Phần cứng, Y tế & Công nghiệp đối chứng — mỗi nhóm 11 doanh nghiệp) thay đổi bao nhiêu điểm phần trăm, và doanh nghiệp nào có mức dịch chuyển lớn nhất?

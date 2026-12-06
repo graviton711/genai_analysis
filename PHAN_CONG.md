@@ -2,13 +2,15 @@
 
 ## 1. Bảng phân công
 
-*(Cập nhật cột số commit khớp `git shortlog -sn` trước khi nộp; mỗi thành viên ≥ 10 commit rải đều trên nhánh riêng.)*
+*(Cập nhật cột số commit khớp `git shortlog -sn --all` trước khi nộp; mỗi thành viên ≥ 10 commit rải đều trên nhánh riêng.)*
 
 | MSSV | Họ tên | Các mô-đun và lớp phụ trách | Số commit |
 | --- | --- | --- | --- |
-| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py` | 0 |
-| 25280021 | Trần Đăng Khoa | `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md` | 0 |
-| 25280097 | Vũ Tuấn Đạt | `phan_tich.py` (`BoPhanTich`, `tong_hop`, `tra_loi_cau_hoi`), `bieu_do.py` (`BoVeBieuDo`, `ve_bieu_do`), `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb` | 0 |
+| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py` | 9 |
+| 25280021 | Trần Đăng Khoa | `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md` | 1 |
+| 25280097 | Vũ Tuấn Đạt | `phan_tich.py` (`BoPhanTich`, `tong_hop`, `tra_loi_cau_hoi`), `bieu_do.py` (`BoVeBieuDo`, `ve_bieu_do`), `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb` | 5 |
+
+> Cột số commit đếm bằng `git shortlog -sn --all` (15 commit, gồm cả nhánh `origin/xin-chao` và `origin/feat/phan-tich-bieu-do`). Ánh xạ danh tính: `graviton711` → Sơn (9); `Vu Tuan Dat` + `chokople` (cùng email `datvubsn@gmail.com`) → Đạt (2 + 3); `TKhoa1979` → Khoa (1).
 
 ## 2. Luồng xử lý toàn hệ thống
 
@@ -148,7 +150,7 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame: ...
 # Hàm vỏ mỏng công khai (không ghi tệp): nhận thư mục thì gọi BoHopNhatNguon, nhận tệp lẻ thì gọi lớp con tương ứng
 ```
 
-Ngoài ra cần hoàn thiện `cau_hinh.yaml` (đường dẫn tương đối, `seed`, ngưỡng ngày `330–385`, bảng `anh_xa_nhom_nganh` gom 4 nhóm từ `GICS Sub-Industry`, bảng ánh xạ tag gồm cả `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` và `PaymentsToAcquireProductiveAssets`), `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai), `chay.py` (`argparse` 5 giai đoạn, `logging`, xuất `ket_qua/tom_tat.json`, bắt `LoiDuAnError` trả mã thoát khác 0) và `tests/test_nap.py` (≥ 3 test chạy trên `tests/du_lieu_mau/raw_mau/`).
+Ngoài ra, `cau_hinh.yaml` và `src/sec_genai/cau_hinh.py` (`CauHinh`) đã được tạo (đường dẫn tương đối, `seed`, ngưỡng ngày `330–385`, bảng `anh_xa_nhom_nganh` gom 4 nhóm từ `GICS Sub-Industry`, bảng ánh xạ tag gồm cả `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` và `PaymentsToAcquireProductiveAssets`), `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai), `chay.py` (`argparse` 5 giai đoạn, `logging`, xuất `ket_qua/tom_tat.json`, bắt `LoiDuAnError` trả mã thoát khác 0) và `tests/test_nap.py` (≥ 3 test chạy trên `tests/du_lieu_mau/raw_mau/`).
 
 ### 4.2 Trần Đăng Khoa (`25280021`)
 
