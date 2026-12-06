@@ -1,0 +1,118 @@
+# Cau hinh dung chung cho toan bo pipeline sec_genai.
+# Moi duong dan tinh tu thu muc goc kho; thay ngưỡng/ten cot o day, khong sua ma .py.
+
+duong_dan:
+  raw: data/raw
+  facts: data/raw/facts
+  efts: data/raw/efts
+  sp500: data/raw/sp500_constituents.csv
+  interim: data/interim
+  interim_hop_nhat: data/interim/hop_nhat_tho.csv
+  processed: data/processed
+  processed_sach: data/processed/du_lieu_sach.csv
+  bang: ket_qua/bang
+  hinh: ket_qua/hinh
+  tom_tat: ket_qua/tom_tat.json
+  nhat_ky: ket_qua/nhat_ky.log
+
+seed: 20262
+
+nam_bat_dau: 2018
+nam_ket_thuc: 2026
+nam_hop_le_tu: 2017
+nam_hop_le_den: 2026
+moc_chia_giai_doan: [2022, 2023]
+giai_doan: ["2018-2022", "2023-2026"]
+
+form_hop_le: "10-K"
+ky_ngay_toi_thieu: 330
+ky_ngay_toi_da: 385
+
+don_vi_chuan: usd
+don_vi_hop_le: [usd]
+dpi_bieu_do: 150
+
+chi_tieu_chuan: [revenue, rd, capex, net_income]
+
+cot_hop_nhat:
+  - cik
+  - symbol
+  - ten_cong_ty
+  - gics_sector
+  - gics_sub_industry
+  - nhom_nganh
+  - tag
+  - unit
+  - form
+  - fy
+  - fp
+  - start
+  - end
+  - filed
+  - val
+  - so_ho_so_genai_nam
+  - tong_ho_so_genai_23_26
+
+cot_sach:
+  - cik
+  - symbol
+  - ten_cong_ty
+  - gics_sector
+  - gics_sub_industry
+  - nhom_nganh
+  - chi_tieu
+  - nam_tai_chinh
+  - val
+  - so_ho_so_genai_nam
+  - tong_ho_so_genai_23_26
+  - giai_doan
+
+anh_xa_tag:
+  revenue:
+    - RevenueFromContractWithCustomerExcludingAssessedTax
+    - Revenues
+    - SalesRevenueNet
+    - RevenueFromContractWithCustomerIncludingAssessedTax
+    - SalesRevenueGoodsNet
+    - SalesRevenueServicesNet
+  rd:
+    - ResearchAndDevelopmentExpense
+    - ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost
+    - ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost
+  capex:
+    - PaymentsToAcquirePropertyPlantAndEquipment
+    - PaymentsToAcquireProductiveAssets
+    - PaymentsToAcquireOtherProductiveAssets
+  net_income:
+    - NetIncomeLoss
+    - ProfitLoss
+    - NetIncomeLossAvailableToCommonStockholdersBasic
+
+anh_xa_nhom_nganh:
+  "Bán dẫn & Thiết bị":
+    - Semiconductors
+    - Semiconductor Materials & Equipment
+  "Phần mềm & Dịch vụ IT":
+    - Systems Software
+    - Application Software
+    - IT Consulting & Other Services
+  "Nền tảng số & Phần cứng":
+    - Technology Hardware, Storage & Peripherals
+    - Communications Equipment
+    - Interactive Media & Services
+    - Broadline Retail
+    - Interactive Home Entertainment
+    - Movies & Entertainment
+  "Y tế & Công nghiệp (Đối chứng)":
+    - Pharmaceuticals
+    - Health Care Equipment
+    - Biotechnology
+    - Construction Machinery & Heavy Transportation Equipment
+    - Agricultural & Farm Machinery
+    - Industrial Conglomerates
+
+cum_tu_genai:
+  - "generative AI"
+  - "GenAI"
+  - "large language model"
+loai_hoso_genai: ["10-K", "10-Q", "8-K"]
