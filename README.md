@@ -2,7 +2,7 @@
 
 ## Cau hoi phan tich
 
-1. **Chuyển dịch cơ cấu đầu tư và hiệu quả tài chính (2018–2022 vs 2023–2026):** So với giai đoạn 2018–2022, trong giai đoạn 2023–2026 tỷ trọng chi tiêu vốn (`CapEx / Doanh thu`), chi phí nghiên cứu (`R&D / Doanh thu`) và biên lợi nhuận ròng (`Net Income / Doanh thu`) giữa **4 nhóm phân ngành GICS** (Bán dẫn & Thiết bị, Phần mềm & Dịch vụ IT, Nền tảng số & Phần cứng, Y tế & Công nghiệp đối chứng — mỗi nhóm 11 doanh nghiệp) thay đổi bao nhiêu điểm phần trăm, và doanh nghiệp nào có mức dịch chuyển lớn nhất?
+1. **Chuyển dịch cơ cấu đầu tư và hiệu quả tài chính (2018–2022 vs 2023–2026):** So với giai đoạn 2018–2022, trong giai đoạn 2023–2026 tỷ trọng chi tiêu vốn (`CapEx / Doanh thu`), chi phí nghiên cứu (`R&D / Doanh thu`) và biên lợi nhuận ròng (`Net Income / Doanh thu`) giữa **4 nhóm phân ngành GICS** (Bán dẫn & Thiết bị, Phần mềm & Dịch vụ IT, Nền tảng số & Phần cứng, Y tế & Công nghiệp (Đối chứng) — mỗi nhóm 11 doanh nghiệp) thay đổi bao nhiêu điểm phần trăm, và doanh nghiệp nào có mức dịch chuyển lớn nhất?
 2. **Đối chiếu mức độ đề cập Generative AI với hành động đầu tư thực tế (2023–2026):** Mật độ hồ sơ SEC (`10-K`, `10-Q`, `8-K`) đề cập Generative AI (`"generative AI" OR "GenAI" OR "large language model"`) chênh lệch bao nhiêu lần giữa 4 nhóm phân ngành GICS, và hệ số tương quan (Pearson, Spearman) giữa số hồ sơ này với mức thay đổi tỷ trọng `CapEx / Doanh thu`, `R&D / Doanh thu` trên 44 doanh nghiệp là bao nhiêu?
 
 ## Nguon du lieu
@@ -51,6 +51,7 @@ nhom29_sec_genai/
 |-- requirements.txt
 |-- cau_hinh.yaml
 |-- chay.py
+|-- pyproject.toml           # khai bao pythonpath = ["src"] cho pytest
 |-- .gitignore
 |-- data/
 |   |-- raw/                  # chi doc: facts/, efts/, sp500_constituents.csv
@@ -87,7 +88,7 @@ nhom29_sec_genai/
 
 ## Danh sach lop
 
-*(Trạng thái trên `main` (17/12/2026): `CauHinh`, `lop_co_so.py`, `nap.py` và `__init__.py` đã cài đặt; `chay.py`, `tests/test_nap.py`, `lam_sach.py`, `phan_tich.py`, `bieu_do.py` chưa hoàn tất.)*
+*(Trạng thái trên `main` (22/12/2026): `CauHinh`, `lop_co_so.py`, `nap.py`, `__init__.py`, `chay.py` và `tests/test_nap.py` đã cài đặt; `lam_sach.py`, `phan_tich.py`, `bieu_do.py` cùng các test tương ứng đang ở nhánh riêng chưa gộp vào `main`.)*
 
 | Lớp | Tệp | Trách nhiệm |
 | --- | --- | --- |
@@ -108,10 +109,18 @@ nhom29_sec_genai/
 
 | Khuyết tật gặp phải | Cách xử lý | Lý do chọn cách đó |
 | --- | --- | --- |
-| **Giá trị thiếu**: Khuyết `start` (**282.785 dòng** — chỉ tiêu thời điểm trên bảng cân đối kế toán), khuyết `fy`/`fp`; một số mã như `AMZN` không báo cáo tag R&D chuẩn US-GAAP. | Loại bỏ bản ghi thiếu `start` hoặc `end` khi tính chỉ tiêu lưu chuyển/kết quả kinh doanh theo kỳ; giữ `NaN` (không điền 0) cho R&D của `AMZN` và loại riêng khỏi mẫu tính trung bình R&D. | Chỉ tiêu kết quả kinh doanh (`Revenue`, `R&D`, `CapEx`, `Net Income`) bắt buộc có khoảng thời gian `[start, end]`; điền 0 cho `AMZN` sẽ làm méo trung bình ngành vì doanh nghiệp có chi R&D nhưng gộp vào khoản mục khác. |
-| **Bản ghi trùng**: **317.252 dòng trùng (46,6%)** trên `(cik, tag, unit, start, end)` do báo cáo kỳ so sánh và bản đính chính `10-Q/A`; `3` `CIK` trùng trong `sp500_constituents.csv` do cổ phiếu đa hạng (`GOOG`/`GOOGL`...). | Khử trùng `sp500_constituents.csv` theo `CIK` trước khi `merge`; với XBRL, sắp xếp theo ưu tiên tag và ngày `filed` giảm dần rồi giữ bản ghi nộp mới nhất cho mỗi `(cik, chỉ tiêu, năm tài chính)`. | Không khử trùng `CIK` trước khi `merge` sẽ nhân bản số dòng bảng kết quả; giữ ngày `filed` mới nhất đảm bảo lấy số liệu đã kiểm toán/điều chỉnh sau cùng. |
+| **Giá trị thiếu**: Khuyết `start` (**282.785 dòng** — chỉ tiêu thời điểm trên bảng cân đối kế toán), khuyết `fy`/`fp`; một số mã như `AMZN` không báo cáo tag R&D chuẩn US-GAAP (thiếu 8 năm 2018–2025; nhóm Nền tảng số còn 10 doanh nghiệp khi tính trung bình R&D). | Loại bỏ bản ghi thiếu `start` hoặc `end` khi tính chỉ tiêu lưu chuyển/kết quả kinh doanh theo kỳ; giữ `NaN` (không điền 0) cho R&D của `AMZN` và loại riêng khỏi mẫu tính trung bình R&D. | Chỉ tiêu kết quả kinh doanh (`Revenue`, `R&D`, `CapEx`, `Net Income`) bắt buộc có khoảng thời gian `[start, end]`; điền 0 cho `AMZN` sẽ làm méo trung bình ngành vì doanh nghiệp có chi R&D nhưng gộp vào khoản mục khác. |
+| **Bản ghi trùng**: **317.252 dòng trùng (46,6%)** trên `(cik, tag, unit, start, end)` do báo cáo kỳ so sánh và bản đính chính `10-Q/A`; `3` `CIK` trùng trong `sp500_constituents.csv` do cổ phiếu đa hạng (`GOOG`/`GOOGL`...). | Khử trùng `sp500_constituents.csv` theo `CIK` trước khi `merge`; với XBRL, lấy bản nộp đầu tiên (`filed` sớm nhất) cho mỗi `(cik, chỉ tiêu, năm tài chính)`, rồi ưu tiên tag theo thứ tự khai báo trong `cau_hinh.yaml` (tag đứng trước thắng). | Không khử trùng `CIK` trước khi `merge` sẽ nhân bản số dòng bảng kết quả; giữ báo cáo gốc (`filed` sớm nhất) tránh trộn số liệu gốc với số đã điều chỉnh (restated); thứ tự tag trong `cau_hinh.yaml` quyết định tag đồng nghĩa được ưu tiên. |
 | **Kiểu dữ liệu sai & dị thường thời gian**: Khóa `CIK` ở CSV là `int64` còn ở SEC JSON là chuỗi 10 ký tự đệm `0`; cột ngày dạng chuỗi; tồn tại ngày lỗi `1900-01-01` → `2199-12-31` ở hồ sơ `ORCL`; kỳ `10-Q` trộn lẫn 3 tháng và cộng dồn YTD; năm tài chính 53 tuần (`JNJ` kết thúc `2021-01-03`). | Chuẩn hóa `cik` về chuỗi 10 ký tự (`zfill(10)`); ép kiểu `datetime`/`float64`; loại bản ghi có `end` ngoài miền hợp lệ (`2017–2026`); chỉ giữ kỳ báo cáo năm `10-K` có độ dài `330–385` ngày và gán năm tài chính theo ngày giữa kỳ `(start + (end - start)/2).year`. | Tránh lệch khóa ghép, loại ngày lỗi hệ thống, tránh cộng đúp kỳ YTD và xử lý triệt để va chạm năm tài chính 53 tuần. |
 | **Danh mục chưa chuẩn hóa**: Doanh nghiệp dùng/đổi nhiều tag XBRL cho cùng 1 chỉ tiêu (VD: `Revenues` vs `RevenueFromContractWithCustomerExcludingAssessedTax`; `ResearchAndDevelopmentExpense` vs `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost`); `unit` lệch chữ hoa/thường (3 cặp như `segment` vs `Segment`). | Ánh xạ danh sách tag đồng nghĩa về 4 chỉ tiêu chuẩn (`revenue`, `rd`, `capex`, `net_income`) theo bảng quy tắc trong `cau_hinh.yaml`; chuẩn hóa `unit` về chữ thường và lọc đúng `usd` cho chỉ tiêu tiền tệ. | Không chuẩn hóa sẽ làm mất chuỗi thời gian của nhiều công ty khi họ đổi chuẩn kế toán (ASC 606) hoặc dùng tag đặc thù phần mềm như `ADBE`. |
+
+**Phạm vi độ phủ của snapshot chốt ngày 24/11/2026 (44 doanh nghiệp, 359 company-year):**
+
+- 2018–2025: đủ 44/44 doanh nghiệp mỗi năm; cộng 7 doanh nghiệp năm 2026 thành 359 company-year.
+- 2026: chỉ 7/44 doanh nghiệp đã có `10-K` đủ kỳ (`AAPL`, `ADI`, `BDX`, `CSCO`, `INTU`, `MU`, `QCOM` — niên độ kết thúc 7–11/2026); 23 doanh nghiệp niên độ kết thúc 31/12 sẽ nộp trong 2–4/2027.
+- `NVDA` thiếu `capex` 2018–2020: nguồn facts chỉ có `PaymentsToAcquirePropertyPlantAndEquipment` cho kỳ đủ năm 2010–2012 (theo năm giữa kỳ), còn `PaymentsToAcquireProductiveAssets` bắt đầu từ kỳ 2021 (niên độ 2021-02-01 đến 2022-01-30, ghi nhận năm tài chính 2021 theo ngày giữa kỳ) và có đủ cho 2021–2025. Đây là giới hạn của nguồn, không sửa được bằng cấu hình.
+- `AMZN` thiếu `rd` 2018–2025 (8 năm) như nêu ở bảng trên; phép tính trung bình R&D loại riêng `AMZN` (nhóm Nền tảng số còn 10 doanh nghiệp).
+- Do 2026 chỉ có 7/44 doanh nghiệp (phân bố không đều giữa các nhóm), các chỉ số của giai đoạn `2023-2026` không so sánh ngang được với `2018-2022` (đủ 44 doanh nghiệp/năm); báo cáo cần ghi rõ phạm vi này và nên bổ sung so sánh 2023–2025 trên đủ 44 doanh nghiệp.
 
 ## Ket qua chinh
 
