@@ -6,11 +6,11 @@
 
 | MSSV | Họ tên | Các mô-đun và lớp phụ trách | Số commit |
 | --- | --- | --- | --- |
-| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py`, `pyproject.toml` | 16 |
+| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py`, `pyproject.toml` | 18 |
 | 25280021 | Trần Đăng Khoa | `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md` | 4 |
 | 25280097 | Vũ Tuấn Đạt | `phan_tich.py` (`BoPhanTich`, `tong_hop`, `tra_loi_cau_hoi`), `bieu_do.py` (`BoVeBieuDo`, `ve_bieu_do`), `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb` | 8 |
 
-> Cột số commit đếm bằng `git shortlog -sn --all` (28 commit, gồm cả nhánh `origin/feat/lam-sach` và `origin/feat/phan-tich-bieu-do`). Ánh xạ danh tính: `graviton711` → Sơn (16); `Vu Tuan Dat` + `chokople` (cùng email `datvubsn@gmail.com`) → Đạt (2 + 6); `TKhoa1979` → Khoa (4).
+> Cột số commit đếm bằng `git shortlog -sn --all` (30 commit, gồm cả nhánh `origin/feat/lam-sach` và `origin/feat/phan-tich-bieu-do`). Ánh xạ danh tính: `graviton711` → Sơn (18); `Vu Tuan Dat` + `chokople` (cùng email `datvubsn@gmail.com`) → Đạt (2 + 6); `TKhoa1979` → Khoa (4).
 
 ## 2. Luồng xử lý toàn hệ thống
 
@@ -150,7 +150,7 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame: ...
 # Hàm vỏ mỏng công khai (không ghi tệp): nhận thư mục thì gọi BoHopNhatNguon, nhận tệp lẻ thì gọi lớp con tương ứng
 ```
 
-Ngoài ra, `cau_hinh.yaml` và `src/sec_genai/cau_hinh.py` (`CauHinh`) đã được tạo (đường dẫn tương đối, `seed`, ngưỡng ngày `330–385`, bảng `anh_xa_nhom_nganh` gom 4 nhóm từ `GICS Sub-Industry`, bảng ánh xạ tag gồm cả `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` và `PaymentsToAcquireProductiveAssets`), `src/sec_genai/lop_co_so.py`, `src/sec_genai/nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai, nạp lười từng hàm để `import sec_genai` không lỗi khi mô-đun của thành viên khác còn trống trên `main`), `chay.py` (`argparse` 5 lựa chọn giai đoạn, `logging`, xuất `ket_qua/tom_tat.json`, bắt `LoiDuAnError` trả mã thoát khác 0), `tests/test_nap.py` (chạy trên `tests/du_lieu_mau/raw_mau/`) và `pyproject.toml` (khai báo `pythonpath = ["src"]` cho `pytest`) đã cài đặt trên `main` ngày 22/12/2026.
+Ngoài ra, `cau_hinh.yaml` và `src/sec_genai/cau_hinh.py` (`CauHinh`) đã được tạo (đường dẫn tương đối, `seed`, ngưỡng ngày `330–385`, bảng `anh_xa_nhom_nganh` gom 4 nhóm từ `GICS Sub-Industry`, bảng ánh xạ tag gồm cả `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` và `PaymentsToAcquireProductiveAssets`), `src/sec_genai/lop_co_so.py`, `src/sec_genai/nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai, nạp lười từng hàm để `import sec_genai` không lỗi khi mô-đun của thành viên khác còn trống trên `main`), `chay.py` (`argparse` 5 lựa chọn giai đoạn, `logging`, xuất `ket_qua/tom_tat.json`, bắt `LoiDuAnError` trả mã thoát khác 0), `tests/test_nap.py` (chạy trên `tests/du_lieu_mau/raw_mau/`) và `pyproject.toml` (khai báo `pythonpath = ["src"]` cho `pytest`), cùng `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py` và `tai_lieu/tu_dien_du_lieu.md` (đã gộp từ nhánh `feat/lam-sach` và cập nhật quy tắc khử trùng) đã cài đặt trên `main` ngày 22/12/2026.
 
 ### 4.2 Trần Đăng Khoa (`25280021`)
 

@@ -88,7 +88,7 @@ nhom29_sec_genai/
 
 ## Danh sach lop
 
-*(Trạng thái trên `main` (22/12/2026): `CauHinh`, `lop_co_so.py`, `nap.py`, `__init__.py`, `chay.py` và `tests/test_nap.py` đã cài đặt; `lam_sach.py`, `phan_tich.py`, `bieu_do.py` cùng các test tương ứng đang ở nhánh riêng chưa gộp vào `main`.)*
+*(Trạng thái trên `main` (22/12/2026): `CauHinh`, `lop_co_so.py`, `nap.py`, `__init__.py`, `chay.py`, `lam_sach.py` cùng `tests/test_nap.py`, `tests/test_lam_sach.py` và `tai_lieu/tu_dien_du_lieu.md` đã cài đặt; `phan_tich.py`, `bieu_do.py` cùng các test tương ứng đang ở nhánh riêng chưa gộp vào `main`.)*
 
 | Lớp | Tệp | Trách nhiệm |
 | --- | --- | --- |

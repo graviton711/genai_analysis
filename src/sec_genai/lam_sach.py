@@ -214,7 +214,7 @@ class BoLamSach:
         return df
 
     def _khu_trung(self, df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
-        """Khu trung theo (cik, chi_tieu, nam_tai_chinh), uu tien tag cao nhat va filed moi nhat.
+        """Khu trung theo (cik, chi_tieu, nam_tai_chinh), uu tien filed som nhat roi thu tu tag.
 
         Tham so:
             df: DataFrame da gan nam tai chinh va do uu tien tag.
@@ -224,8 +224,8 @@ class BoLamSach:
         """
         truoc = len(df)
         df = df.sort_values(
-            by=["cik", "chi_tieu", "nam_tai_chinh", "uu_tien", "filed"],
-            ascending=[True, True, True, True, False],
+            by=["cik", "chi_tieu", "nam_tai_chinh", "filed", "uu_tien"],
+            ascending=[True, True, True, True, True],
             na_position="last",
         )
 

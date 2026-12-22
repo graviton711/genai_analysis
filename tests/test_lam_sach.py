@@ -72,16 +72,16 @@ def test_xu_ly_nam_53_tuan_ngay_loi_va_khu_trung(
     # Dòng sai kiểu (val="khong_hop_le") và ngày lỗi (2199-12-31) của ORCL bị loại
     assert (kq["symbol"] == "ORCL").sum() == 0
 
-    # Khử trùng theo filed mới nhất (NVDA 2023 giữ 60922)
+    # Khử trùng theo filed sớm nhất (NVDA 2023 giữ 60000)
     nvda_rev = kq[
         (kq["symbol"] == "NVDA")
         & (kq["chi_tieu"] == "revenue")
         & (kq["nam_tai_chinh"] == 2023)
     ]
     assert len(nvda_rev) == 1
-    assert float(nvda_rev.iloc[0]["val"]) == pytest.approx(60922.0)
+    assert float(nvda_rev.iloc[0]["val"]) == pytest.approx(60000.0)
 
-    # Khử trùng theo ưu tiên tag (MSFT 2023 giữ 245122)
+    # Cùng ngày filed thì ưu tiên tag đứng trước (MSFT 2023 giữ 245122)
     msft_rev = kq[
         (kq["symbol"] == "MSFT")
         & (kq["chi_tieu"] == "revenue")
@@ -89,6 +89,30 @@ def test_xu_ly_nam_53_tuan_ngay_loi_va_khu_trung(
     ]
     assert len(msft_rev) == 1
     assert float(msft_rev.iloc[0]["val"]) == pytest.approx(245122.0)
+
+
+def test_xu_ly_khu_trung_uu_tien_filed_som_nhat_truoc_thu_tu_tag(
+    cau_hinh: CauHinh, df_mau: pd.DataFrame
+) -> None:
+    df = df_mau.copy()
+    tag_uu_tien = "RevenueFromContractWithCustomerExcludingAssessedTax"
+    tag_thap_hon = "SalesRevenueNet"
+    msft_rev = (
+        (df["symbol"] == "MSFT")
+        & (df["form"] == "10-K")
+        & (df["tag"].isin([tag_uu_tien, tag_thap_hon]))
+    )
+    df.loc[msft_rev & (df["tag"] == tag_uu_tien), "filed"] = "2024-08-15"
+    df.loc[msft_rev & (df["tag"] == tag_thap_hon), "filed"] = "2024-07-30"
+
+    kq = BoLamSach(cau_hinh).xu_ly(df)
+    ket_qua = kq[
+        (kq["symbol"] == "MSFT")
+        & (kq["chi_tieu"] == "revenue")
+        & (kq["nam_tai_chinh"] == 2023)
+    ]
+    assert len(ket_qua) == 1
+    assert float(ket_qua.iloc[0]["val"]) == pytest.approx(245000.0)
 
 
 # 3. BoLamSach.bao_cao_gan_nhat (@property chỉ đọc, 4 khóa int)
