@@ -6,11 +6,11 @@
 
 | MSSV | Họ tên | Các mô-đun và lớp phụ trách | Số commit |
 | --- | --- | --- | --- |
-| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py` | 9 |
-| 25280021 | Trần Đăng Khoa | `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md` | 1 |
-| 25280097 | Vũ Tuấn Đạt | `phan_tich.py` (`BoPhanTich`, `tong_hop`, `tra_loi_cau_hoi`), `bieu_do.py` (`BoVeBieuDo`, `ve_bieu_do`), `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb` | 5 |
+| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py`, `pyproject.toml` | 16 |
+| 25280021 | Trần Đăng Khoa | `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md` | 4 |
+| 25280097 | Vũ Tuấn Đạt | `phan_tich.py` (`BoPhanTich`, `tong_hop`, `tra_loi_cau_hoi`), `bieu_do.py` (`BoVeBieuDo`, `ve_bieu_do`), `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb` | 8 |
 
-> Cột số commit đếm bằng `git shortlog -sn --all` (15 commit, gồm cả nhánh `origin/xin-chao` và `origin/feat/phan-tich-bieu-do`). Ánh xạ danh tính: `graviton711` → Sơn (9); `Vu Tuan Dat` + `chokople` (cùng email `datvubsn@gmail.com`) → Đạt (2 + 3); `TKhoa1979` → Khoa (1).
+> Cột số commit đếm bằng `git shortlog -sn --all` (28 commit, gồm cả nhánh `origin/feat/lam-sach` và `origin/feat/phan-tich-bieu-do`). Ánh xạ danh tính: `graviton711` → Sơn (16); `Vu Tuan Dat` + `chokople` (cùng email `datvubsn@gmail.com`) → Đạt (2 + 6); `TKhoa1979` → Khoa (4).
 
 ## 2. Luồng xử lý toàn hệ thống
 
@@ -150,7 +150,7 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame: ...
 # Hàm vỏ mỏng công khai (không ghi tệp): nhận thư mục thì gọi BoHopNhatNguon, nhận tệp lẻ thì gọi lớp con tương ứng
 ```
 
-Ngoài ra, `cau_hinh.yaml` và `src/sec_genai/cau_hinh.py` (`CauHinh`) đã được tạo (đường dẫn tương đối, `seed`, ngưỡng ngày `330–385`, bảng `anh_xa_nhom_nganh` gom 4 nhóm từ `GICS Sub-Industry`, bảng ánh xạ tag gồm cả `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` và `PaymentsToAcquireProductiveAssets`), `src/sec_genai/lop_co_so.py`, `src/sec_genai/nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`) và `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai) đã cài đặt trên `main` ngày 17/12/2026. Còn trống trên `main`: `chay.py` (`argparse` 5 giai đoạn, `logging`, xuất `ket_qua/tom_tat.json`, bắt `LoiDuAnError` trả mã thoát khác 0) và `tests/test_nap.py` (≥ 3 test chạy trên `tests/du_lieu_mau/raw_mau/`).
+Ngoài ra, `cau_hinh.yaml` và `src/sec_genai/cau_hinh.py` (`CauHinh`) đã được tạo (đường dẫn tương đối, `seed`, ngưỡng ngày `330–385`, bảng `anh_xa_nhom_nganh` gom 4 nhóm từ `GICS Sub-Industry`, bảng ánh xạ tag gồm cả `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` và `PaymentsToAcquireProductiveAssets`), `src/sec_genai/lop_co_so.py`, `src/sec_genai/nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai, nạp lười từng hàm để `import sec_genai` không lỗi khi mô-đun của thành viên khác còn trống trên `main`), `chay.py` (`argparse` 5 lựa chọn giai đoạn, `logging`, xuất `ket_qua/tom_tat.json`, bắt `LoiDuAnError` trả mã thoát khác 0), `tests/test_nap.py` (chạy trên `tests/du_lieu_mau/raw_mau/`) và `pyproject.toml` (khai báo `pythonpath = ["src"]` cho `pytest`) đã cài đặt trên `main` ngày 22/12/2026.
 
 ### 4.2 Trần Đăng Khoa (`25280021`)
 
@@ -179,7 +179,7 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
 # {"gia_tri_thieu": int, "ban_ghi_trung": int, "kieu_sai": int, "danh_muc_chuan_hoa": int}
 ```
 
-Thứ tự 5 bước trong `BoLamSach.xu_ly`: (1) kiểm tra bảng rỗng / thiếu cột / cột giá trị toàn thiếu; (2) ép kiểu ngày & số, loại ngày lỗi ngoài `[2017, 2026]` như `2199-12-31`; (3) chuẩn hóa `unit` về chữ thường (`usd`) và ánh xạ tag XBRL về 4 tên chuẩn (`revenue`, `rd`, `capex`, `net_income`); (4) loại dòng thiếu `start/end/val`, lọc `form == "10-K"` dài `330–385` ngày, gán `nam_tai_chinh` theo ngày giữa kỳ và chia `giai_doan` (`2018-2022`, `2023-2026`); (5) khử trùng theo `(cik, chi_tieu, nam_tai_chinh)` giữ ưu tiên tag cao nhất và `filed` mới nhất.
+Thứ tự 5 bước trong `BoLamSach.xu_ly`: (1) kiểm tra bảng rỗng / thiếu cột / cột giá trị toàn thiếu; (2) ép kiểu ngày & số, loại ngày lỗi ngoài `[2017, 2026]` như `2199-12-31`; (3) chuẩn hóa `unit` về chữ thường (`usd`) và ánh xạ tag XBRL về 4 tên chuẩn (`revenue`, `rd`, `capex`, `net_income`); (4) loại dòng thiếu `start/end/val`, lọc `form == "10-K"` dài `330–385` ngày, gán `nam_tai_chinh` theo ngày giữa kỳ và chia `giai_doan` (`2018-2022`, `2023-2026`); (5) khử trùng theo `(cik, chi_tieu, nam_tai_chinh)`: lấy bản nộp đầu tiên (`filed` sớm nhất) trước, rồi ưu tiên tag theo thứ tự trong `anh_xa_tag` của `cau_hinh.yaml` (tag đứng trước ưu tiên hơn, tức `uu_tien` nhỏ hơn thắng).
 
 Trong `tests/test_lam_sach.py` (chạy trên `tests/du_lieu_mau/mau_hop_nhat_tho.csv`), viết tối thiểu 6 test: đủ 3 ca biên bắt buộc (`test_lam_sach_bang_rong`, `test_lam_sach_thieu_cot`, `test_lam_sach_cot_toan_thieu` dùng `pytest.raises`), kiểm tra bất biến đầu vào, xử lý năm 53 tuần / ngày `2199-12-31`, và **kiểm thử bất biến** so sánh `thong_ke_lam_sach` với đáp số tính tay.
 
@@ -254,7 +254,7 @@ Trong `tests/test_phan_tich.py` (≥ 4 test) và `tests/test_bieu_do.py` (≥ 2 
 
 **`8-K`:** Báo cáo **sự kiện trọng yếu** (ra mắt sản phẩm AI lớn, hợp tác chiến lược, thay đổi lãnh đạo...), dùng cùng `10-K`/`10-Q` để đếm mật độ hồ sơ đề cập Generative AI.
 
-**Kỳ so sánh & ngày `filed`:** Mỗi bản `10-K` luôn in lại số liệu 2 năm trước để đối chiếu, làm cùng một năm bị lặp lại nhiều dòng trong JSON; cần chọn dòng có ngày nộp (`filed`) mới nhất.
+**Kỳ so sánh & ngày `filed`:** Mỗi bản `10-K` luôn in lại số liệu 2 năm trước để đối chiếu, làm cùng một năm bị lặp lại nhiều dòng trong JSON; cần lấy bản nộp đầu tiên (`filed` sớm nhất) cho mỗi `(cik, chỉ tiêu, năm tài chính)`, rồi phân xử giữa các tag đồng nghĩa theo thứ tự ưu tiên khai báo trong `cau_hinh.yaml` (tag đứng trước thắng). Cách này giữ số liệu gốc nhất quán giữa các năm và loại các bản restated nộp sau.
 
 **Năm tài chính 53 tuần:** Một số công ty kết thúc năm vào cuối tháng 12 hoặc đầu tháng 1 năm sau (VD: FY2020 của `JNJ` chạy từ `2019-12-30` đến `2021-01-03`). Lấy năm theo ngày giữa kỳ giúp tránh va chạm với FY2021.
 
