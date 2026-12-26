@@ -69,15 +69,15 @@ cot_sach:
 
 anh_xa_tag:
   revenue:
-    - RevenueFromContractWithCustomerExcludingAssessedTax
     - Revenues
+    - RevenueFromContractWithCustomerExcludingAssessedTax
     - SalesRevenueNet
     - RevenueFromContractWithCustomerIncludingAssessedTax
     - SalesRevenueGoodsNet
     - SalesRevenueServicesNet
   rd:
-    - ResearchAndDevelopmentExpense
     - ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost
+    - ResearchAndDevelopmentExpense
     - ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost
   capex:
     - PaymentsToAcquirePropertyPlantAndEquipment
