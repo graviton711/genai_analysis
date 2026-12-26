@@ -48,5 +48,35 @@ class BoPhanTich:
             raise LoiDuLieuError("Trùng khóa cik, nam_tai_chinh, chi_tieu")
         if df["nhom_nganh"].isna().any():
             raise LoiDuLieuError("Có doanh nghiệp chưa có nhom_nganh")
-        if not df["chi_tieu"].isin(self.chi_tieu).all():
+        if not df["chi_tieu"].isin(self._chi_tieu).all():
             raise LoiDuLieuError("Có chi_tieu không thuộc cấu hình")
+
+    def _chuyen_bang_rong(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Chuyển bảng dài thành một dòng cho mỗi doanh nghiệp và năm."""
+        self._kiem_tra(df)
+        khoa = ["cik", "nam_tai_chinh"]
+        gia_tri = df.pivot(index=khoa, columns="chi_tieu", values="val")
+        thong_tin = df.drop_duplicates(khoa).set_index(khoa).drop(columns=["chi_tieu", "val"])
+        return thong_tin.join(gia_tri.reindex(columns=self._chi_tieu)).sort_index().reset_index()
+
+    def tinh_chi_so_nam(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Tính tỷ lệ phần trăm và tăng trưởng so với đúng năm liền trước."""
+        nam = self._chuyen_bang_rong(df)
+        dt = nam["revenue"].replace(0, np.nan)
+        for cot, chi_so in zip(["capex", "rd", "net_income"], self._chi_so):
+            nam[chi_so] = nam[cot] / dt * 100
+        nhom = nam.groupby("cik")
+        dt_truoc = nhom["revenue"].shift().replace(0, np.nan)
+        lien_tiep = nhom["nam_tai_chinh"].diff().eq(1)
+        nam["tang_truong_dt_pct"] = ((nam["revenue"] / dt_truoc - 1) * 100).where(lien_tiep)
+        return nam
+
+    def tinh_thay_doi_doanh_nghiep(self, df_nam: pd.DataFrame) -> pd.DataFrame:
+        """Trừ trung bình giai đoạn trước khỏi giai đoạn sau, đơn vị điểm phần trăm."""
+        tb = df_nam.groupby(["cik", "giai_doan"])[self._chi_so].mean()
+        bang = tb.unstack().reindex(columns=pd.MultiIndex.from_product(
+            [self._chi_so, [self._truoc, self._sau]]
+        ))
+        delta = bang.xs(self._sau, axis=1, level=1) - bang.xs(self._truoc, axis=1, level=1)
+        cot = ["cik", "symbol", "nhom_nganh", *self._cot_genai]
+        return df_nam[cot].drop_duplicates("cik").join(delta.add_prefix("delta_"), on="cik").reset_index(drop=True)
