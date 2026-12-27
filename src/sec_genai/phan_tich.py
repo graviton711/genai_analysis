@@ -80,3 +80,53 @@ class BoPhanTich:
         delta = bang.xs(self._sau, axis=1, level=1) - bang.xs(self._truoc, axis=1, level=1)
         cot = ["cik", "symbol", "nhom_nganh", *self._cot_genai]
         return df_nam[cot].drop_duplicates("cik").join(delta.add_prefix("delta_"), on="cik").reset_index(drop=True)
+
+    def tong_hop_theo(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
+        """Tính trung bình, trung vị và độ lệch chuẩn của các chỉ số năm theo nhóm."""
+        nam = self.tinh_chi_so_nam(df)
+        thieu = set(theo) - set(nam.columns)
+        if thieu:
+            raise ThieuCotError(f"Thiếu cột: {', '.join(sorted(thieu))}")
+        if not theo:
+            raise LoiDuLieuError("Cần ít nhất một cột để nhóm dữ liệu")
+        bang = nam.groupby(theo)[self._chi_so].agg(["mean", "median", "std"])
+        bang.columns = [f"{cot}_{phep_tinh}" for cot, phep_tinh in bang.columns]
+        return bang.reset_index()
+
+    def tra_loi(self, df: pd.DataFrame) -> dict[str, object]:
+        """Tổng hợp thay đổi theo doanh nghiệp và tương quan với số hồ sơ GenAI."""
+        dn = self.tinh_thay_doi_doanh_nghiep(self.tinh_chi_so_nam(df))
+        ho_so = dn["tong_ho_so_genai_23_26"]
+        capex_nganh = dn.groupby("nhom_nganh")["delta_capex_pct"].mean().dropna()
+        capex_dn = dn.set_index("symbol")["delta_capex_pct"].dropna()
+        ket_qua = {
+            "nganh_tang_capex_manh_nhat": capex_nganh.idxmax() if not capex_nganh.empty else None,
+            "dn_tang_capex_manh_nhat": capex_dn.idxmax() if not capex_dn.empty else None,
+            "tong_ho_so_genai_2023_2026": int(ho_so.sum()),
+            "dn_nhac_genai_nhieu_nhat": dn.loc[ho_so.idxmax(), "symbol"] if ho_so.notna().any() else None,
+        }
+        for ten in ("capex", "rd", "bien_ln"):
+            trung_binh = dn[f"delta_{ten}_pct"].mean()
+            ket_qua[f"delta_{ten}_tb_dpt"] = float(trung_binh) if pd.notna(trung_binh) else None
+
+        for ten in ("capex", "rd"):
+            # Lọc theo cặp trước khi xếp hạng để loại đúng doanh nghiệp thiếu chỉ số.
+            cap = dn[["tong_ho_so_genai_23_26", f"delta_{ten}_pct"]].dropna()
+            x, y = cap.iloc[:, 0], cap.iloc[:, 1]
+            pearson = spearman = None
+            if x.nunique() > 1 and y.nunique() > 1:
+                pearson = float(x.corr(y))
+                spearman = float(x.rank().corr(y.rank()))
+            ket_qua[f"tuong_quan_pearson_{ten}"] = pearson
+            ket_qua[f"tuong_quan_spearman_{ten}"] = spearman
+        return ket_qua
+
+
+def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
+    """Trả về bảng thống kê các chỉ số năm theo các cột nhóm được chọn."""
+    return BoPhanTich().tong_hop_theo(df, theo)
+
+
+def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
+    """Trả về các số liệu cho hai câu hỏi nghiên cứu từ bảng sạch."""
+    return BoPhanTich().tra_loi(df)
