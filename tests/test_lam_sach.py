@@ -169,7 +169,7 @@ def test_thong_ke_lam_sach_khop_dap_so_tinh_tay(df_mau: pd.DataFrame) -> None:
     kq = lam_sach(df_mau)
     ban_sao_sau = kq.copy(deep=True)
 
-    tk = thong_ke_lam_sach(df_mau, kq)
+    tk = thong_ke_lam_sach(truoc=df_mau, sau=kq)
 
     pd.testing.assert_frame_equal(df_mau, ban_sao_truoc)
     pd.testing.assert_frame_equal(kq, ban_sao_sau)
@@ -181,3 +181,10 @@ def test_thong_ke_lam_sach_khop_dap_so_tinh_tay(df_mau: pd.DataFrame) -> None:
         "kieu_sai": 2,
         "danh_muc_chuan_hoa": 18,
     }
+
+
+def test_thong_ke_lam_sach_thieu_cot(df_mau: pd.DataFrame) -> None:
+    """Nêu rõ cột thiếu khi bảng thô không đủ dữ liệu để tính thống kê."""
+    sau = lam_sach(df_mau)
+    with pytest.raises(ThieuCotError, match="val"):
+        thong_ke_lam_sach(truoc=df_mau.drop(columns="val"), sau=sau)
