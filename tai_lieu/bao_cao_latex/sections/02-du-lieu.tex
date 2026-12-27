@@ -1,0 +1,47 @@
+\section{Dữ liệu}
+\label{sec:du-lieu}
+
+Ba nguồn công khai được lưu cục bộ trong thư mục \texttt{data/raw/} để chạy ngoại tuyến (Bảng~\ref{tab:nguon}). Cả ba nối qua CIK, mã doanh nghiệp do SEC cấp, được biểu diễn thành chuỗi 10 chữ số để thống nhất định dạng.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Nguồn dữ liệu sử dụng trong báo cáo.}
+\label{tab:nguon}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.1cm}@{}}
+\toprule
+Nguồn & Nội dung sử dụng & Quy mô & Giấy phép \\
+\midrule
+SEC EDGAR XBRL Company Facts~\cite{secfacts} & Giá trị tài chính theo thẻ US~GAAP, đơn vị, ngày bắt đầu và kết thúc kỳ, ngày nộp & 44 tệp JSON (172,31 MiB) & Public Domain \\
+SEC EDGAR Full-Text Search (EFTS)~\cite{secefts} & Hồ sơ 10-K, 10-Q, 8-K có cụm từ GenAI; số hiệu hồ sơ và ngày nộp & 44 tệp JSON (0,26 MiB) & Public Domain \\
+S\&P 500 Companies -- GICS Constituents~\cite{sp500} & Mã cổ phiếu, tên công ty, phân ngành GICS, CIK & 1 tệp CSV (503 dòng, 8 cột) & ODC-PDDL \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Danh mục S\&P 500 có 503 mã cổ phiếu nhưng chỉ 500 CIK khác nhau: Alphabet xuất hiện hai lần với GOOG và GOOGL. Ghép thẳng không khử trùng làm mỗi dòng tài chính của Alphabet bị nhân đôi; trong notebook khảo sát, 47.526 dòng tài chính tăng lên 48.182 dòng, trong đó 656 dòng thêm vào đến từ Alphabet. Lớp \texttt{BoHopNhatNguon} giữ một dòng danh mục cho mỗi CIK trước khi ghép; bảng ghép thô có đúng 681.518 dòng và 17 cột.
+
+\subsection{Ý nghĩa các cột}
+
+Bảng thô gồm 17 cột; bảng sạch còn 12 cột với khóa chính là bộ ba (\texttt{cik}, \texttt{chi\_tieu}, \texttt{nam\_tai\_chinh}). Bảng~\ref{tab:cot} mô tả các nhóm cột chính; danh sách thẻ XBRL và ánh xạ phân ngành GICS đầy đủ nằm trong \texttt{tai\_lieu/tu\_dien\_du\_lieu.md}.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Các cột chính của bảng ghép thô và bảng sạch.}
+\label{tab:cot}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Nhóm thông tin & Cột & Ý nghĩa \\
+\midrule
+Định danh và ngành & \texttt{cik}, \texttt{symbol}, \texttt{ten\_cong\_ty}, \texttt{gics\_sector}, \texttt{gics\_sub\_industry}, \texttt{nhom\_nganh} & Mã doanh nghiệp, mã cổ phiếu, tên công ty, ngành và phân ngành GICS, nhóm phân tích (một trong bốn nhóm ở Mục~\ref{sec:du-lieu}) \\
+Kỳ và giá trị & \texttt{tag}, \texttt{unit}, \texttt{form}, \texttt{fy}, \texttt{fp}, \texttt{start}, \texttt{end}, \texttt{filed}, \texttt{val} & Thẻ XBRL, đơn vị gốc, loại báo cáo, năm và quý tài chính, ngày đầu và cuối kỳ, ngày nộp, giá trị. Bảng sạch rút gọn thành \texttt{chi\_tieu} (revenue, rd, capex, net\_income), \texttt{nam\_tai\_chinh} và \texttt{val} (USD) \\
+Giai đoạn & \texttt{giai\_doan} & Nhãn \texttt{2018-2022} hoặc \texttt{2023-2026} (chỉ có ở bảng sạch) \\
+Hồ sơ GenAI & \texttt{so\_ho\_so\_genai\_nam}, \texttt{tong\_ho\_so\_genai\_23\_26} & Số hồ sơ đề cập GenAI theo năm nộp và tổng số hồ sơ giai đoạn 2023--2026 của doanh nghiệp \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cách đếm hồ sơ GenAI}
+
+EFTS được truy vấn với ba cụm từ: ``generative AI'', ``GenAI'' và ``large language model''. Sau khi khử trùng theo số hiệu hồ sơ, còn 395 tài liệu thuộc 362 hồ sơ; loại 4 hồ sơ nộp năm 2022 và 1 bản sửa đổi 10-K/A, còn 357 hồ sơ 10-K, 10-Q và 8-K trong giai đoạn 2023--2026. Số hồ sơ được đếm theo từng doanh nghiệp và năm nộp, phản ánh cả mức độ nhắc đến lẫn tần suất nộp báo cáo, không phải tỷ lệ hồ sơ có nhắc GenAI. Dữ liệu SEC thuộc Public Domain; danh mục S\&P 500 dùng giấy phép ODC-PDDL. Company Facts được cập nhật đến tháng 11/2026; truy vấn EFTS kết thúc ngày 23/11/2026 với 28 doanh nghiệp và ngày 25/11/2026 với 16 doanh nghiệp còn lại; mốc dữ liệu của báo cáo là ngày 24/11/2026.

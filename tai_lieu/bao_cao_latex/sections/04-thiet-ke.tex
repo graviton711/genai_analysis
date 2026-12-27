@@ -1,0 +1,51 @@
+\section{Thiết kế chương trình}
+
+Mã nguồn được tách thành các lớp phụ trách đọc tệp, ghép nguồn, làm sạch, phân tích và vẽ hình để từng bước có thể kiểm tra độc lập bằng dữ liệu mẫu. Hình~\ref{fig:so-do-lop} trình bày quan hệ giữa các lớp trong gói \texttt{sec\_genai}; \texttt{chay.py} điều phối bốn giai đoạn \texttt{nap}, \texttt{lam-sach}, \texttt{phan-tich}, \texttt{bieu-do}.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  class/.style={draw=hcmusblue, rounded corners=2pt, fill=hcmusblue!4, align=center, inner sep=3pt, line width=0.45pt},
+  base/.style={class, fill=hcmusblue!10},
+  flow/.style={-{Stealth[length=1.8mm]}, thick, draw=hcmusdark},
+  inherit/.style={-{Triangle[open, length=1.8mm, width=1.8mm]}, thick, draw=hcmusblue},
+  kq/.style={draw=black!45, rounded corners=2pt, fill=black!3, align=center, inner sep=3pt, font=\scriptsize}
+]
+\node[base, text width=7.6cm] (base) at (0, 4.9) {\textbf{BoNapDuLieu} (lớp trừu tượng)\\ \texttt{+ nap(Path) -> DataFrame}\\ \texttt{\# kiem\_tra\_duong\_dan, kiem\_tra\_cot}};
+\node[class, text width=2.9cm] (facts) at (-4.8, 3.35) {\textbf{NapSecFacts}\\ Company Facts (JSON)};
+\node[class, text width=2.9cm] (efts) at (0, 3.35) {\textbf{NapSecEfts}\\ EFTS (JSON)};
+\node[class, text width=2.9cm] (sp) at (4.8, 3.35) {\textbf{NapSp500Csv}\\ S\&P 500 (CSV)};
+\node[class, text width=7.6cm] (merge) at (0, 1.75) {\textbf{BoHopNhatNguon}\\ chứa \texttt{CauHinh} và 3 bộ nạp\\ \texttt{+ hop\_nhat(thu\_muc: Path)}};
+\node[class, text width=7.6cm] (clean) at (0, 0.1) {\textbf{BoLamSach} --- chứa \texttt{CauHinh}; \texttt{+ xu\_ly(df)}};
+\node[class, text width=7.6cm] (analyze) at (0, -1.55) {\textbf{BoPhanTich} --- chứa \texttt{CauHinh}; \texttt{+ tra\_loi(df)}};
+\node[class, text width=7.6cm] (plot) at (0, -3.15) {\textbf{BoVeBieuDo} --- chứa \texttt{CauHinh} và \texttt{BoPhanTich}; \texttt{+ ve\_tat\_ca(df)}};
+\node[kq, text width=2.4cm] (out1) at (5.45, -1.55) {CSV tổng hợp\\ \texttt{tom\_tat.json}};
+\node[kq, text width=2.4cm] (out2) at (5.45, -3.15) {4 hình PNG\\ 150 dpi};
+
+\draw[inherit] (efts.north) -- (efts.north |- base.south);
+\draw[inherit] (facts.north) |- (base.west);
+\draw[inherit] (sp.north) |- (base.east);
+
+\draw[flow] (efts.south) -- (merge.north);
+\draw[flow] (facts.south) -- ++(0,-0.22) -| ([xshift=-2.6cm]merge.north);
+\draw[flow] (sp.south) -- ++(0,-0.22) -| ([xshift=2.6cm]merge.north);
+\draw[flow] (merge.south) -- node[right, font=\scriptsize, align=left] {bảng thô 17 cột} (clean.north);
+\draw[flow] (clean.south) -- node[right, font=\scriptsize, align=left] {bảng sạch 1.425 dòng, 12 cột} (analyze.north);
+\draw[flow] (analyze.south) -- node[right, font=\scriptsize, align=left] {bảng sạch và hồ sơ EFTS} (plot.north);
+\draw[flow] (analyze.east) -- (out1.west);
+\draw[flow] (plot.east) -- (out2.west);
+\end{tikzpicture}
+\caption{Sơ đồ quan hệ giữa các lớp trong \texttt{src/sec\_genai}. Mũi tên tam giác rỗng chỉ kế thừa (lớp con hướng lên lớp cha); mũi tên đặc chỉ luồng dữ liệu. Bốn lớp \texttt{BoHopNhatNguon}, \texttt{BoLamSach}, \texttt{BoPhanTich}, \texttt{BoVeBieuDo} đều chứa \texttt{CauHinh}; riêng \texttt{BoVeBieuDo} chứa thêm \texttt{BoPhanTich}.}
+\label{fig:so-do-lop}
+\end{figure}
+
+\subsection{Kế thừa và quan hệ chứa}
+
+Các tệp Company Facts và EFTS có cấu trúc JSON lồng nhau, còn danh mục cổ phiếu là tệp CSV; cả ba đều cần đọc tệp, kiểm tra cột và chuẩn hóa CIK. Lớp cơ sở trừu tượng \texttt{BoNapDuLieu} gồm phương thức trừu tượng \texttt{nap(Path) -> DataFrame} và hai phương thức dùng chung \texttt{kiem\_tra\_duong\_dan}, \texttt{kiem\_tra\_cot}. Ba lớp con \texttt{NapSecFacts}, \texttt{NapSecEfts}, \texttt{NapSp500Csv} chỉ viết lại \texttt{nap} cho định dạng tương ứng, nhờ vậy quy tắc kiểm tra tệp và cột chỉ nằm ở một nơi.
+
+Các lớp còn lại dùng quan hệ chứa thay vì kế thừa. \texttt{BoHopNhatNguon} nhận \texttt{CauHinh} và ba bộ nạp qua hàm khởi tạo, nên khi kiểm thử có thể truyền hai doanh nghiệp mẫu cùng CIK để kiểm tra khử trùng mà không cần dữ liệu thật. \texttt{BoLamSach}, \texttt{BoPhanTich} và \texttt{BoVeBieuDo} mỗi lớp chứa một \texttt{CauHinh}; \texttt{BoVeBieuDo} chứa thêm một đối tượng \texttt{BoPhanTich} để dùng lại đúng công thức tính chỉ số. Quan hệ chứa phù hợp vì các lớp phối hợp theo luồng dữ liệu, không phải là một loại của nhau.
+
+\subsection{Cấu hình và xử lý lỗi}
+
+\texttt{CauHinh} đọc tệp \texttt{cau\_hinh.yaml} và cung cấp đường dẫn, mốc năm, ngưỡng độ dài kỳ, danh sách thẻ, thứ tự ưu tiên thẻ, cách ánh xạ nhóm ngành, cụm từ tìm kiếm và seed. Thay đổi thứ tự ưu tiên thẻ trong tệp cấu hình có tác dụng ngay mà không phải sửa mã. Thiếu khóa bắt buộc hoặc tệp cấu hình sai định dạng phát \texttt{LoiCauHinhError}. Nếu bảng thiếu cột \texttt{val}, chương trình phát \texttt{ThieuCotError} kèm tên cột; bảng rỗng hoặc cột toàn giá trị thiếu phát \texttt{LoiDuLieuError}; các lớp ngoại lệ cùng kế thừa từ \texttt{LoiDuAnError}. Lệnh \texttt{chay.py -{}-giai-doan tat-ca} nạp bảng EFTS một lần rồi dùng chung cho bước ghép và bước vẽ biểu đồ.

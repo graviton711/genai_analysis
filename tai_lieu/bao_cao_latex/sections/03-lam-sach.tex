@@ -1,0 +1,26 @@
+\section{Khuyết tật dữ liệu và cách xử lý}
+
+Một dòng XBRL có thể là số liệu một quý, cả năm hoặc số của kỳ trước được trình bày lại, nên số dòng thô lớn hơn nhiều số chỉ tiêu dùng để so sánh. Lớp \texttt{BoLamSach} thực hiện năm bước: kiểm tra cấu trúc bảng; ép kiểu số và ngày, loại ngày ngoài phạm vi; chuẩn hóa đơn vị và ánh xạ thẻ; lọc kỳ báo cáo năm, gán năm tài chính; sắp xếp và khử trùng. Bảng~\ref{tab:khuyet-tat} ghi số dòng ở từng khuyết tật.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Các khuyết tật dữ liệu và cách xử lý trong \texttt{BoLamSach}.}
+\label{tab:khuyet-tat}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedleft\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Khuyết tật & Số dòng & Cách kiểm tra và xử lý \\
+\midrule
+Thiếu dữ liệu & 282.785 & Thiếu ít nhất một trong ba trường \texttt{start}, \texttt{end}, \texttt{val} (ví dụ thẻ bảng cân đối không có \texttt{start}); loại dòng thiếu trường cần cho phép tính theo kỳ. \\
+Kiểu hoặc ngày sai & 14.586 & Chuyển \texttt{val} sang số, \texttt{start}/\texttt{end}/\texttt{filed} sang ngày; loại giá trị không ép được kiểu và ngày ngoài khoảng 2017--2026, như trường hợp ORCL có ngày 1900-01-01 và 2199-12-31. \\
+Chuẩn hóa đơn vị & 616.272 & Bỏ khoảng trắng, chuyển \texttt{unit} về chữ thường, chỉ giữ USD; ánh xạ các thẻ đồng nghĩa về bốn chỉ tiêu và loại thẻ ngoài bốn chỉ tiêu. \\
+Lặp sau lọc kỳ & 2.901 & Sắp xếp theo CIK, chỉ tiêu, năm tài chính, ngày nộp và thứ tự ưu tiên thẻ; giữ bản ghi có ngày nộp sớm nhất cho mỗi khóa (CIK, chỉ tiêu, năm tài chính). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các số đếm trong Bảng~\ref{tab:khuyet-tat} được ghi ở những bước khác nhau và có thể chồng lên nhau: một dòng vừa thiếu ngày bắt đầu vừa cần chuẩn hóa đơn vị. Không thể cộng bốn số rồi trừ khỏi 681.518 dòng ban đầu. Bảng thô có nhiều bản ghi trùng theo khóa (\texttt{cik}, \texttt{tag}, \texttt{unit}, \texttt{start}, \texttt{end}) do các kỳ so sánh được trình bày lại và bản sửa đổi 10-Q/A; sau khi chỉ giữ báo cáo năm 10-K, còn 2.901 dòng trùng theo (\texttt{cik}, \texttt{chi\_tieu}, \texttt{nam\_tai\_chinh}). Quy tắc khử trùng là ưu tiên ngày nộp (\texttt{filed}) sớm nhất; nếu cùng ngày nộp thì thẻ đứng trước trong thứ tự ưu tiên của \texttt{cau\_hinh.yaml} thắng.
+
+Báo cáo chỉ giữ 10-K; 10-Q và 10-K/A không dùng để tính chỉ tiêu năm. Để không loại nhầm năm tài chính 53 tuần, độ dài kỳ được chấp nhận từ 330 đến 385 ngày; năm tài chính là năm của ngày giữa kỳ, ví dụ kỳ JNJ từ 30/12/2019 đến 03/01/2021 dài 370 ngày, ngày giữa kỳ rơi vào năm 2020 nên được gán năm tài chính 2020. Giá trị thiếu được giữ dưới dạng \texttt{NaN}, không điền số 0: AMZN không có thẻ R\&D riêng cho 2018--2025 nên bị loại khỏi phép tính R\&D (vẫn được tính CapEx và biên lợi nhuận); NVDA thiếu CapEx cho 2018--2020.
+
+Sau khi làm sạch, bảng còn 1.425 dòng và 12 cột, gồm 44 doanh nghiệp và 359 cặp doanh nghiệp--năm (359 doanh thu, 359 lợi nhuận ròng, 356 CapEx, 351 R\&D). Từ 2018 đến 2025 mỗi năm có đủ 44 doanh nghiệp; năm 2026 mới có 7 doanh nghiệp có báo cáo năm đủ kỳ tại mốc dữ liệu, nên tổng là $44 \times 8 + 7 = 359$ cặp. Thiếu 11 dòng gồm 3 CapEx của NVDA (2018--2020) và 8 R\&D của AMZN (2018--2025).

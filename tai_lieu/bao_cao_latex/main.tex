@@ -1,0 +1,87 @@
+% Compiler can XeLaTeX. Overleaf: Menu -> Compiler -> XeLaTeX. Local: tectonic -X compile main.tex
+\documentclass[12pt,a4paper]{article}
+\usepackage{baocao}
+
+\begin{document}
+\renewcommand{\refname}{Tài liệu tham khảo}
+
+% ==================== TRANG BIA ====================
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\singlespacing
+\centering
+
+{\fontsize{12}{15}\selectfont\bfseries TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN, ĐHQG-HCM\par}
+\vspace{2pt}
+{\fontsize{11}{14}\selectfont KHOA TOÁN – TIN HỌC\par}
+
+\vspace{10pt}
+{\color{hcmusblue}\rule{5cm}{0.8pt}\par}
+
+\vspace{14pt}
+\includegraphics[width=7.2cm]{logo/hcmus_ngang_vn.png}\par
+
+\vspace{18pt}
+{\color{hcmusblue}\rule{2.4cm}{0.4pt}}\hspace{0.5cm}{\fontsize{12}{15}\selectfont\bfseries\color{hcmusblue}ĐỒ ÁN CUỐI KỲ}\hspace{0.5cm}{\color{hcmusblue}\rule{2.4cm}{0.4pt}}\par
+
+\vspace{26pt}
+{\color{hcmusblue}\fontsize{20}{25}\selectfont\bfseries Doanh nghiệp có nhiều hồ sơ về GenAI\\ có tăng đầu tư nhiều hơn?\par}
+
+\vspace{10pt}
+{\fontsize{12.5}{16}\selectfont\itshape Phân tích cơ cấu đầu tư và biên lợi nhuận ròng của 44 doanh nghiệp S\&P 500 giai đoạn 2018–2026\par}
+
+\vfill
+
+% Khoi thong tin hoc phan / giang vien / nhom, can le trai trong khoi giua trang
+\begin{minipage}{0.82\textwidth}
+\raggedright
+\textbf{\color{hcmusblue}Học phần:} Python cho Khoa học Dữ liệu (MTH10605)\par
+\vspace{4pt}
+\textbf{\color{hcmusblue}Giảng viên hướng dẫn:} Hà Minh Tuấn\par
+\vspace{4pt}
+\textbf{\color{hcmusblue}Nhóm thực hiện:} 29\par
+\end{minipage}\par
+
+\vspace{18pt}
+% Bang thanh vien (booktabs, khong ke doc)
+{\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{0.82\textwidth}{@{}Xc@{}}
+\toprule
+\textbf{Họ và tên} & \textbf{Mã số sinh viên} \\
+\midrule
+Phan Đặng Thái Sơn & 25280041 \\
+Trần Đăng Khoa & 25280021 \\
+Vũ Tuấn Đạt & 25280097 \\
+\bottomrule
+\end{tabularx}\par}
+
+\vfill
+{\fontsize{12}{15}\selectfont Thành phố Hồ Chí Minh, tháng 12 năm 2026\par}
+\end{titlepage}
+% ================== HET TRANG BIA ==================
+% Muc luc: trang La Ma, khong tinh vao so trang than bai
+\hypersetup{pageanchor=true}
+\renewcommand{\contentsname}{Mục lục}
+\pagenumbering{roman}
+\setcounter{page}{1}
+\thispagestyle{plain}
+{\setstretch{1.05}\tableofcontents}
+\clearpage
+% Than bai: danh so A Rap bat dau tu trang 1
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% Noi dung than bai
+\input{sections/01-cau-hoi.tex}
+\input{sections/02-du-lieu.tex}
+\input{sections/03-lam-sach.tex}
+\input{sections/04-thiet-ke.tex}
+\input{sections/05-phuong-phap.tex}
+\input{sections/06-ket-qua.tex}
+\input{sections/07-kiem-chung.tex}
+\input{sections/08-gioi-han.tex}
+\input{sections/09-phan-cong.tex}
+\input{sections/tai-lieu-tham-khao.tex}
+
+\end{document}

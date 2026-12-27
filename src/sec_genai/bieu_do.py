@@ -6,6 +6,7 @@ from textwrap import fill
 import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
+from matplotlib.patches import Patch
 from matplotlib.ticker import MaxNLocator
 
 from .cau_hinh import CauHinh
@@ -90,6 +91,8 @@ class BoVeBieuDo:
             ("delta_tang_truong_dt_pct", "Tăng trưởng doanh thu"),
         ]
         truc = hinh.subplots(1, 2)
+        mau_tang = "#008476"
+        mau_giam = "#bd502d"
         for vi_tri_truc in range(len(chi_so)):
             cot, ten = chi_so[vi_tri_truc]
             ax = truc[vi_tri_truc]
@@ -99,15 +102,22 @@ class BoVeBieuDo:
             mau = []
             for gia_tri in bang[cot]:
                 if gia_tri >= 0:
-                    mau.append("#008476")
+                    mau.append(mau_tang)
                 else:
-                    mau.append("#bd502d")
+                    mau.append(mau_giam)
             ax.barh(range(len(bang)), bang[cot], color=mau)
             ax.set_yticks(range(len(bang)), bang["symbol"])
             ax.axvline(0, color="#263747", linewidth=0.8)
             ax.set_title(ten)
             ax.set_xlabel("Mức thay đổi (điểm phần trăm)")
             ax.set_ylabel("Mã doanh nghiệp")
+        # Chú giải trong ảnh: góc trên-trái của panel đầu luôn trống vì các
+        # thanh âm (cam) nằm ở dưới và thanh dương nhất nằm ở trên hướng phải.
+        truc[0].legend(
+            handles=[Patch(color=mau_tang, label="Tăng"), Patch(color=mau_giam, label="Giảm")],
+            loc="upper left",
+            fontsize=9,
+        )
         return hinh
 
     def _kiem_tra_efts(self) -> None:

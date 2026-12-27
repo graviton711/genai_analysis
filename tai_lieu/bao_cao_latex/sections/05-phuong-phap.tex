@@ -1,0 +1,41 @@
+\section{Phương pháp tính toán}
+
+\subsection{Tỷ trọng và mức thay đổi}
+
+Với doanh nghiệp $i$ trong năm tài chính $t$, gọi $D_{it}$ là doanh thu, $C_{it}$ là CapEx, $R_{it}$ là chi phí R\&D và $L_{it}$ là lợi nhuận ròng (cùng đơn vị USD). Ba chỉ tiêu được chuẩn hóa theo doanh thu:
+\begin{equation}
+c_{it} = 100\,\frac{C_{it}}{D_{it}}, \qquad
+r_{it} = 100\,\frac{R_{it}}{D_{it}}, \qquad
+m_{it} = 100\,\frac{L_{it}}{D_{it}}.
+\label{eq:ty-trong}
+\end{equation}
+Ví dụ $c_{it} = 8$ nghĩa là cứ 100 USD doanh thu thì doanh nghiệp chi 8 USD cho tài sản dài hạn; nếu doanh thu bằng 0, tỷ lệ để trống. Với mỗi chỉ tiêu $x$, trung bình của doanh nghiệp trong một giai đoạn là trung bình cộng các năm có dữ liệu, và mức thay đổi là:
+\begin{equation}
+\Delta x_i = \bar{x}_{i,\,2023\text{--}2026} - \bar{x}_{i,\,2018\text{--}2022}.
+\label{eq:thay-doi}
+\end{equation}
+$\Delta x_i$ dương nghĩa là tỷ trọng tăng, ví dụ tăng từ 5\% lên 8\% ứng với $+3$ điểm phần trăm. Doanh nghiệp chỉ được tính cho một chỉ tiêu nếu có dữ liệu ở cả hai giai đoạn; thiếu một giai đoạn thì bị loại khỏi chỉ tiêu đó, không bị loại khỏi các chỉ tiêu khác. Mức thay đổi của nhóm là trung bình các $\Delta x_i$ của doanh nghiệp đủ điều kiện; trọng số bằng nhau ở hai giai đoạn nên kết quả trùng với hiệu hai trung bình nhóm. Chẳng hạn, cả 11 doanh nghiệp bán dẫn đều có CapEx ở hai giai đoạn: tỷ trọng trung bình tăng từ 8,97\% lên 12,21\%, tức $\Delta = 3{,}238$ điểm phần trăm. Các phép tính trung gian giữ nguyên độ chính xác, chỉ làm tròn khi trình bày.
+
+\subsection{Tăng trưởng doanh thu}
+
+Tốc độ tăng doanh thu của doanh nghiệp $i$ trong năm $t$ là:
+\begin{equation}
+g_{it} = 100\left(\frac{D_{it}}{D_{i,t-1}} - 1\right),
+\label{eq:tang-truong}
+\end{equation}
+chỉ tính khi có hai năm liền nhau và doanh thu năm trước khác 0, nên bắt đầu từ năm 2019. Hình~\ref{fig:hieu-qua} so sánh trung bình $g_{it}$ của hai giai đoạn; chênh lệch giữa hai trung bình có đơn vị điểm phần trăm, khác với tốc độ tăng của một năm đơn lẻ.
+
+\subsection{Mức độ đề cập GenAI và tương quan}
+
+Gọi $F_i$ là tổng số hồ sơ đề cập GenAI giai đoạn 2023--2026 của doanh nghiệp $i$. Mức độ đề cập bình quân của nhóm $g$ là $h_g = \frac{1}{11}\sum_{i \in g} F_i$, trong đó mỗi doanh nghiệp đóng góp một giá trị. Tỷ số giữa nhóm cao nhất và thấp nhất:
+\[
+\frac{h_{\text{Phần mềm}}}{h_{\text{Y tế \& Công nghiệp}}}
+= \frac{187/11}{13/11} = \frac{187}{13} \approx 14{,}38.
+\]
+Bốn nhóm cùng 11 doanh nghiệp nên tỷ số bình quân bằng tỷ số tổng; cách tính không chia cho tổng số hồ sơ doanh nghiệp đã nộp. Với $x_i = F_i$ và $y_i = \Delta c_i$ hoặc $\Delta r_i$, hệ số tương quan Pearson trên các cặp đủ dữ liệu là:
+\begin{equation}
+\rho = \frac{\sum_i (x_i - \bar{x})(y_i - \bar{y})}
+{\sqrt{\sum_i (x_i - \bar{x})^2 \sum_i (y_i - \bar{y})^2}}.
+\label{eq:pearson}
+\end{equation}
+Với Spearman, mỗi cột được xếp hạng tăng dần, giá trị bằng nhau nhận hạng trung bình, rồi tính Pearson trên hai dãy hạng. Có 44 cặp với CapEx và 43 với R\&D vì AMZN thiếu dữ liệu R\&D. Hai hệ số được báo cáo cùng nhau để tránh kết luận dựa vào một thước đo duy nhất.

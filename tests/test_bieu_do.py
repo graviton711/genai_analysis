@@ -90,6 +90,29 @@ def test_khong_cong_lap_ho_so_efts(df_mau, tmp_path):
         bo_ve.ve_tat_ca(df_mau, tmp_path)
 
 
+def test_h2_co_chu_giai_tang_giam(df_mau: pd.DataFrame) -> None:
+    """Hình 2 phải có chú giải Tăng/Giảm trong ảnh, đúng màu thanh đang vẽ."""
+    dn = BoPhanTich().tinh_thay_doi_doanh_nghiep(BoPhanTich().tinh_chi_so_nam(df_mau))
+    hinh = BoVeBieuDo()._ve_hieu_qua(dn)
+    chu_thich = []
+    cac_handle = []
+    for ax in hinh.axes:
+        leg = ax.get_legend()
+        if leg is not None:
+            chu_thich.extend(t.get_text() for t in leg.get_texts())
+            cac_handle.extend(leg.legend_handles)
+    for leg in hinh.legends:
+        chu_thich.extend(t.get_text() for t in leg.get_texts())
+        cac_handle.extend(leg.legend_handles)
+    assert {"Tăng", "Giảm"} <= set(chu_thich)
+    # Màu ô chú giải phải khớp màu thanh: xanh #008476 (tăng), cam #bd502d (giảm).
+    from matplotlib.colors import to_hex
+
+    mau_theo_nhan = {nhan: to_hex(h.get_facecolor()) for nhan, h in zip(chu_thich, cac_handle)}
+    assert mau_theo_nhan["Tăng"] == "#008476"
+    assert mau_theo_nhan["Giảm"] == "#bd502d"
+
+
 def test_mac_dinh_khong_phu_thuoc_thu_muc_lam_viec(df_mau, tmp_path, monkeypatch):
     # Không có cau_hinh.yaml trong cwd: cấu hình mặc định vẫn đọc từ gốc kho.
     monkeypatch.chdir(tmp_path)

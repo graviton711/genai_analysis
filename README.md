@@ -83,13 +83,26 @@ GenAI_Analysis_SP500/
 |   `-- nhat_ky.log           # nhat ky chay bang logging
 `-- tai_lieu/
     |-- BAO_CAO.pdf
+    |-- bao_cao_latex/       # mã nguồn báo cáo LaTeX (XeLaTeX)
     |-- SLIDE.pdf
     `-- tu_dien_du_lieu.md
 ```
 
 ## Danh sach lop
 
-*(Trạng thái trên `main` (27/12/2026): đã cài đặt đầy đủ `CauHinh`, `lop_co_so.py`, `nap.py`, `lam_sach.py`, `phan_tich.py`, `bieu_do.py`, `__init__.py`, `chay.py`; 5 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py` (tổng 58 test); cùng `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/tu_dien_du_lieu.md`.)*
+*(Trạng thái trên `main` (28/12/2026): đã cài đặt đầy đủ `CauHinh`, `lop_co_so.py`, `nap.py`, `lam_sach.py`, `phan_tich.py`, `bieu_do.py`, `__init__.py`, `chay.py`; 5 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py` (tổng 59 test); cùng `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/bao_cao_latex/`, `tai_lieu/tu_dien_du_lieu.md`.)*
+
+## Báo cáo LaTeX
+
+Nguồn báo cáo nằm ở `tai_lieu/bao_cao_latex/` (XeLaTeX, TeX Gyre Termes, A4; 13 trang gồm bìa, mục lục và 11 trang thân bài). Biên dịch cục bộ bằng Tectonic hoặc XeLaTeX:
+
+```powershell
+cd tai_lieu\bao_cao_latex
+tectonic -X compile main.tex
+# hoặc: xelatex main.tex (chạy 2 lần để cập nhật mục lục)
+```
+
+Khi đưa lên Overleaf, tải cả thư mục dưới dạng `.zip`, đặt **Menu → Compiler → XeLaTeX** (mặc định pdfLaTeX sẽ lỗi `fontspec`), tệp chính `main.tex`. Bản PDF sau khi biên dịch được chép đè lên `tai_lieu/BAO_CAO.pdf`.
 
 | Lớp | Tệp | Trách nhiệm |
 | --- | --- | --- |
