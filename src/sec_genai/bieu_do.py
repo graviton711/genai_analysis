@@ -50,16 +50,21 @@ class BoVeBieuDo:
         hinh = Figure(figsize=(12, 6), layout="constrained")
         truc = hinh.subplots(1, 2)
         truoc, sau = self._giai_doan
-        danh_sach_cot = ["capex_pct", "rd_pct"]
-        ten_chi_so = ["CapEx", "R&D"]
-        for i in range(2):
+        # Tách hai kỳ trước khi tính tỷ trọng trung bình của từng ngành.
+        ky_truoc = nam[nam["giai_doan"] == truoc]
+        ky_sau = nam[nam["giai_doan"] == sau]
+        cac_nganh = sorted(nam["nhom_nganh"].unique())
+        chi_so = [("capex_pct", "CapEx"), ("rd_pct", "R&D")]
+        for i in range(len(chi_so)):
             ax = truc[i]
-            cot = danh_sach_cot[i]
-            ten = ten_chi_so[i]
-            ty_le = nam.pivot_table(
-                index="nhom_nganh", columns="giai_doan", values=cot, aggfunc="mean", dropna=False
-            )
-            ty_le = ty_le.reindex(columns=self._giai_doan)
+            cot, ten = chi_so[i]
+            tb_truoc = ky_truoc.groupby("nhom_nganh")[cot].mean()
+            tb_sau = ky_sau.groupby("nhom_nganh")[cot].mean()
+
+            # Xếp hai dãy theo cùng thứ tự, kể cả khi một ngành thiếu dữ liệu ở một kỳ.
+            ty_le = pd.DataFrame(index=cac_nganh)
+            ty_le[truoc] = tb_truoc
+            ty_le[sau] = tb_sau
 
             # Mỗi ngành có hai cột nằm hai bên vị trí nhãn ngành.
             vi_tri = np.arange(len(ty_le))
@@ -83,7 +88,7 @@ class BoVeBieuDo:
             ("delta_tang_truong_dt_pct", "Tăng trưởng doanh thu"),
         ]
         truc = hinh.subplots(1, 2)
-        for i in range(2):
+        for i in range(len(chi_so)):
             ax = truc[i]
             cot, ten = chi_so[i]
             bang = dn.dropna(subset=[cot]).sort_values(cot)
@@ -112,12 +117,14 @@ class BoVeBieuDo:
             doanh_nghiep = nam[["cik", "nhom_nganh"]].drop_duplicates()
             ho_so = self._ho_so.merge(doanh_nghiep, on="cik", how="inner", validate="many_to_one")
             nhan = f"Năm nộp hồ sơ SEC EFTS ({len(doanh_nghiep)} doanh nghiệp trong mẫu)"
-        # Mỗi dòng là một năm nộp, mỗi cột là một nhóm ngành.
-        bang = ho_so.pivot_table(
-            index="nam_nop", columns="nhom_nganh", values="so_ho_so_genai_nam", aggfunc="sum"
-        )
-        bang = bang.reindex(index=cac_nam, columns=list(mau_nganh))
+        # Tạo đủ các năm trên trục ngang, rồi tính tổng từng ngành theo năm nộp.
+        bang = pd.DataFrame(index=cac_nam)
+        for nganh in mau_nganh:
+            nhom = ho_so[ho_so["nhom_nganh"] == nganh]
+            tong_nam = nhom.groupby("nam_nop")["so_ho_so_genai_nam"].sum()
+            bang[nganh] = tong_nam
         if self._ho_so is not None:
+            # EFTS đủ cả mẫu. Những năm thiếu báo cáo tài chính vẫn có thể có hồ sơ.
             bang = bang.fillna(0)
         hinh = Figure(figsize=(11, 6), layout="constrained")
         ax = hinh.subplots()
@@ -183,7 +190,8 @@ class BoVeBieuDo:
         mau_nganh = {}
         for i, nganh in enumerate(cac_nganh):
             mau_nganh[nganh] = bang_mau[i % len(bang_mau)]
-        so_dn = nam.loc[nam["nam_tai_chinh"] == self._nam_cuoi, "cik"].nunique()
+        nam_cuoi = nam[nam["nam_tai_chinh"] == self._nam_cuoi]
+        so_dn = nam_cuoi["cik"].nunique()
         ghi_chu = f"Năm {self._nam_cuoi} có dữ liệu tài chính của {so_dn}/{len(dn)} doanh nghiệp."
         truoc, sau = self._giai_doan
         so_sanh = f"{sau} so với {truoc}"

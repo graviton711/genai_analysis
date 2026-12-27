@@ -51,13 +51,16 @@ def test_ve_bieu_do_thieu_cot(df_mau: pd.DataFrame, tmp_path: Path) -> None:
 def test_ve_bieu_do_ho_so_khi_thieu_nam_tai_chinh(df_mau: pd.DataFrame) -> None:
     """Đếm cả hồ sơ năm thiếu tài chính, loại CIK ngoài mẫu và tránh nhân theo số kỳ."""
     nam = BoPhanTich().tinh_chi_so_nam(df_mau)
-    nganh = nam.loc[nam["symbol"] == "NVDA", "nhom_nganh"].iloc[0]
+    nvda = nam[nam["symbol"] == "NVDA"]
+    nganh = nvda["nhom_nganh"].iloc[0]
     ho_so = pd.DataFrame({
         "cik": ["0001045810", "0001045810", "0000000000"],
         "nam_nop": [2024, 2025, 2025],
         "so_ho_so_genai_nam": [12, 6, 99],
     })
-    mau = dict.fromkeys(nam["nhom_nganh"].unique(), "blue")
+    mau = {}
+    for ten_nganh in nam["nhom_nganh"].unique():
+        mau[ten_nganh] = "blue"
     hinh = BoVeBieuDo(ho_so=ho_so)._ve_ho_so(nam, mau)
     # Đọc số hồ sơ trực tiếp từ các điểm trên biểu đồ H3.
     tong = 0

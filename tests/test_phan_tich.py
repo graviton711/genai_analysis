@@ -31,7 +31,8 @@ def test_khong_tinh_tang_truong_khi_thieu_nam_lien_truoc(df_mau: pd.DataFrame) -
     """Kiểm tra tăng trưởng doanh thu là NaN khi thiếu năm liền trước."""
     df = df_mau[df_mau["nam_tai_chinh"] != 2022]
     nam = BoPhanTich().tinh_chi_so_nam(df)
-    assert nam.loc[nam["nam_tai_chinh"] == 2023, "tang_truong_dt_pct"].isna().all()
+    nam_2023 = nam[nam["nam_tai_chinh"] == 2023]
+    assert nam_2023["tang_truong_dt_pct"].isna().all()
 
 
 def test_chenh_lech_capex_theo_diem_phan_tram(df_mau: pd.DataFrame) -> None:
@@ -49,7 +50,8 @@ def test_tong_hop_theo_nganh_va_giai_doan(df_mau: pd.DataFrame) -> None:
     """Đối chiếu ba thống kê của tỷ trọng CapEx theo ngành và giai đoạn."""
     bang = tong_hop(df=df_mau, theo=["nhom_nganh", "giai_doan"])
     assert len(bang) == 8
-    nganh = df_mau.loc[df_mau["symbol"] == "NVDA", "nhom_nganh"].iloc[0]
+    nvda = df_mau[df_mau["symbol"] == "NVDA"]
+    nganh = nvda["nhom_nganh"].iloc[0]
     dung_nganh = bang["nhom_nganh"] == nganh
     dung_ky = bang["giai_doan"] == "2018-2022"
     dong = bang[dung_nganh & dung_ky].iloc[0]
@@ -122,10 +124,12 @@ def test_tra_loi_cau_hoi_thay_doi_manh_nhat(df_mau: pd.DataFrame) -> None:
     df.loc[df["chi_tieu"] == "revenue", "val"] = 100.0
     la_nvda = df["symbol"] == "NVDA"
     ky_truoc = df["giai_doan"] == "2018-2022"
+    ky_sau = df["giai_doan"] == "2023-2026"
+    ma_khac = df["symbol"] != "NVDA"
     for cot in ["capex", "rd", "net_income"]:
         la_chi_tieu = df["chi_tieu"] == cot
         df.loc[la_chi_tieu & la_nvda & ky_truoc, "val"] = 90.0
-        df.loc[la_chi_tieu & ~la_nvda & ~ky_truoc, "val"] = 10.0
+        df.loc[la_chi_tieu & ma_khac & ky_sau, "val"] = 10.0
 
     kq = tra_loi_cau_hoi(df)
     for ten in ["capex", "rd", "bien_ln"]:

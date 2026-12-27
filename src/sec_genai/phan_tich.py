@@ -54,8 +54,9 @@ class BoPhanTich:
         if df["val"].isna().all():
             raise LoiDuLieuError("Cột val toàn giá trị thiếu")
         khoa = ["cik", "nam_tai_chinh", "chi_tieu"]
-        if df[khoa].isna().any().any():
-            raise LoiDuLieuError("Khóa cik/năm/chỉ tiêu có giá trị thiếu")
+        for cot in khoa:
+            if df[cot].isna().any():
+                raise LoiDuLieuError("Khóa cik/năm/chỉ tiêu có giá trị thiếu")
         if df.duplicated(khoa).any():
             raise LoiDuLieuError("Trùng khóa cik, nam_tai_chinh, chi_tieu")
         if df["nhom_nganh"].isna().any():
@@ -67,15 +68,19 @@ class BoPhanTich:
         """Chuyển bảng dài thành một dòng cho mỗi doanh nghiệp và năm."""
         self._kiem_tra(df)
         khoa = ["cik", "nam_tai_chinh"]
+        # Mỗi dòng của bảng mới ứng với một doanh nghiệp trong một năm.
+        thong_tin = df.drop(columns=["chi_tieu", "val"])
+        thong_tin = thong_tin.drop_duplicates(khoa)
+        thong_tin = thong_tin.set_index(khoa).sort_index()
+
+        # Chuyển các chỉ tiêu thành cột. Nếu thiếu cả cột, giữ giá trị NaN.
         gia_tri = df.pivot(index=khoa, columns="chi_tieu", values="val")
-        # Mỗi chỉ tiêu trở thành một cột. Chỉ tiêu thiếu cả mẫu vẫn cần có cột.
-        gia_tri = gia_tri.reindex(columns=self._chi_tieu).reset_index()
-        thong_tin = df.drop_duplicates(khoa)
-        thong_tin = thong_tin.drop(columns=["chi_tieu", "val"])
-        bang = thong_tin.merge(gia_tri, on=khoa, how="left")
-        # Đặt hai cột khóa ở đầu và xếp năm tăng dần trong mỗi doanh nghiệp.
-        bang = bang.set_index(khoa).sort_index()
-        return bang.reset_index()
+        for ten in self._chi_tieu:
+            if ten in gia_tri.columns:
+                thong_tin[ten] = gia_tri[ten]
+            else:
+                thong_tin[ten] = np.nan
+        return thong_tin.reset_index()
 
     def tinh_chi_so_nam(self, df: pd.DataFrame) -> pd.DataFrame:
         """Tính tỷ trọng và tăng trưởng doanh thu theo năm tài chính.
@@ -101,11 +106,13 @@ class BoPhanTich:
 
         # Bảng đã xếp theo CIK và năm. Dòng trước có thể cách hơn một năm.
         nhom = nam.groupby("cik")
-        doanh_thu_truoc = nhom["revenue"].shift(1).replace(0, np.nan)
+        doanh_thu_truoc = nhom["revenue"].shift(1)
+        doanh_thu_truoc = doanh_thu_truoc.replace(0, np.nan)
         nam_truoc = nhom["nam_tai_chinh"].shift(1)
-        lien_tiep = nam["nam_tai_chinh"] - nam_truoc == 1
+        khoang_cach = nam["nam_tai_chinh"] - nam_truoc
         tang_truong = (nam["revenue"] / doanh_thu_truoc - 1) * 100
-        nam["tang_truong_dt_pct"] = tang_truong.where(lien_tiep)
+        nam["tang_truong_dt_pct"] = tang_truong
+        nam.loc[khoang_cach != 1, "tang_truong_dt_pct"] = np.nan
         return nam
 
     def tinh_thay_doi_doanh_nghiep(self, df_nam: pd.DataFrame) -> pd.DataFrame:
@@ -153,24 +160,25 @@ class BoPhanTich:
             raise ThieuCotError(f"Thiếu cột: {', '.join(sorted(thieu))}")
         if not theo:
             raise LoiDuLieuError("Cần ít nhất một cột để nhóm dữ liệu")
-        bang = nam.groupby(theo)[self._chi_so].agg(["mean", "median", "std"])
-        # Ghép tên chỉ số và phép tính thành tên cột CSV, ví dụ capex_pct_mean.
-        ten_cot = []
-        for cot, phep_tinh in bang.columns:
-            ten_cot.append(f"{cot}_{phep_tinh}")
-        bang.columns = ten_cot
+        nhom = nam.groupby(theo)
+        bang = pd.DataFrame()
+        for chi_so in self._chi_so:
+            gia_tri = nhom[chi_so]
+            bang[chi_so + "_mean"] = gia_tri.mean()
+            bang[chi_so + "_median"] = gia_tri.median()
+            bang[chi_so + "_std"] = gia_tri.std()
         return bang.reset_index()
 
     def _thong_ke_ho_so_nganh(self, dn: pd.DataFrame) -> dict[str, object]:
         """So sánh số hồ sơ bình quân mỗi doanh nghiệp giữa các nhóm ngành."""
         theo_nganh = {}
-        nhom_ho_so = dn.groupby("nhom_nganh")["tong_ho_so_genai_23_26"]
-        binh_quan = nhom_ho_so.mean().dropna()
-        for nganh, ho_so in nhom_ho_so:
-            ho_so = ho_so.dropna()
+        binh_quan = {}
+        for nganh, nhom in dn.groupby("nhom_nganh"):
+            ho_so = nhom["tong_ho_so_genai_23_26"].dropna()
             trung_binh = None
-            if not ho_so.empty:
-                trung_binh = float(binh_quan[nganh])
+            if len(ho_so) > 0:
+                trung_binh = float(ho_so.mean())
+                binh_quan[nganh] = trung_binh
             theo_nganh[nganh] = {
                 "so_dn_co_du_lieu": len(ho_so),
                 "tong_ho_so": int(ho_so.sum()),
@@ -180,11 +188,12 @@ class BoPhanTich:
         cao_nhat = None
         thap_nhat = None
         ty_so = None
-        if not binh_quan.empty:
-            cao_nhat = binh_quan.idxmax()
-            thap_nhat = binh_quan.idxmin()
-            if len(binh_quan) >= 2 and binh_quan.min() > 0:
-                ty_so = float(binh_quan.max() / binh_quan.min())
+        if binh_quan:
+            muc_tb = pd.Series(binh_quan)
+            cao_nhat = muc_tb.idxmax()
+            thap_nhat = muc_tb.idxmin()
+            if len(muc_tb) >= 2 and muc_tb.min() > 0:
+                ty_so = float(muc_tb.max() / muc_tb.min())
 
         return {
             "theo_nganh": theo_nganh,
@@ -250,23 +259,32 @@ class BoPhanTich:
         ket_qua["ho_so_genai_theo_nganh"] = self._thong_ke_ho_so_nganh(dn)
 
         for ten in ("capex", "rd"):
-            # Lọc theo cặp trước khi xếp hạng để loại đúng doanh nghiệp thiếu chỉ số.
             cot_thay_doi = f"delta_{ten}_pct"
-            cap = dn[["tong_ho_so_genai_23_26", cot_thay_doi]].dropna()
-            ket_qua[f"so_dn_tuong_quan_{ten}"] = len(cap)
-            x = cap["tong_ho_so_genai_23_26"]
-            y = cap[cot_thay_doi]
-            pearson = None
-            spearman = None
-            if x.nunique() > 1 and y.nunique() > 1:
-                pearson = float(x.corr(y))
-                # Spearman là tương quan Pearson giữa hai dãy thứ hạng.
-                hang_x = x.rank()
-                hang_y = y.rank()
-                spearman = float(hang_x.corr(hang_y))
+            so_dn, pearson, spearman = self._tinh_tuong_quan(dn, cot_thay_doi)
+            ket_qua[f"so_dn_tuong_quan_{ten}"] = so_dn
             ket_qua[f"tuong_quan_pearson_{ten}"] = pearson
             ket_qua[f"tuong_quan_spearman_{ten}"] = spearman
         return ket_qua
+
+    def _tinh_tuong_quan(
+        self, dn: pd.DataFrame, cot_thay_doi: str
+    ) -> tuple[int, float | None, float | None]:
+        """Tính cỡ mẫu, Pearson và Spearman cho một chỉ số đầu tư."""
+        # Chỉ so sánh các doanh nghiệp có cả số hồ sơ và mức thay đổi.
+        cap = dn[["tong_ho_so_genai_23_26", cot_thay_doi]].dropna()
+        ho_so = cap["tong_ho_so_genai_23_26"]
+        thay_doi = cap[cot_thay_doi]
+
+        # Nếu một cột chỉ có một giá trị thì tương quan không xác định.
+        if ho_so.nunique() < 2 or thay_doi.nunique() < 2:
+            return len(cap), None, None
+
+        pearson = ho_so.corr(thay_doi)
+        # Spearman là tương quan Pearson giữa hai dãy thứ hạng.
+        hang_ho_so = ho_so.rank()
+        hang_thay_doi = thay_doi.rank()
+        spearman = hang_ho_so.corr(hang_thay_doi)
+        return len(cap), float(pearson), float(spearman)
 
 
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
