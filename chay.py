@@ -367,6 +367,7 @@ def _chay_bieu_do(cau_hinh: Any) -> dict[str, Any]:
         ThieuCotError: khi bang sach thieu cot bat buoc.
     """
     from sec_genai.bieu_do import BoVeBieuDo
+    from sec_genai.nap import NapSecEfts
 
     bat_dau = time.perf_counter()
     LOGGER.info("Bat dau giai doan bieu-do")
@@ -374,7 +375,8 @@ def _chay_bieu_do(cau_hinh: Any) -> dict[str, Any]:
     df = _doc_csv(duong_dan_vao)
     thu_muc_hinh = _lay_duong_dan(cau_hinh, "hinh")
     thu_muc_hinh.mkdir(parents=True, exist_ok=True)
-    bo_bieu_do = BoVeBieuDo(cau_hinh)
+    ho_so = NapSecEfts(cau_hinh).nap(_lay_duong_dan(cau_hinh, "efts"))
+    bo_bieu_do = BoVeBieuDo(cau_hinh, ho_so)
     danh_sach_hinh = bo_bieu_do.ve_tat_ca(df, thu_muc_hinh)
     hinh = []
     for duong_dan in danh_sach_hinh:
