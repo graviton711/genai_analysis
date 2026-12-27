@@ -1,0 +1,101 @@
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from sec_genai.lop_co_so import LoiDuLieuError, ThieuCotError
+from sec_genai.phan_tich import BoPhanTich, tong_hop, tra_loi_cau_hoi
+
+DUONG_DAN_MAU = Path(__file__).resolve().parent / "du_lieu_mau" / "mau_du_lieu_sach.csv"
+
+
+@pytest.fixture
+def df_mau() -> pd.DataFrame:
+    """Đọc bảng sạch mẫu và giữ các số 0 đầu mã CIK."""
+    return pd.read_csv(DUONG_DAN_MAU, dtype={"cik": str})
+
+
+def test_chi_so_nam_nvda(df_mau: pd.DataFrame) -> None:
+    """Kiểm tra mỗi doanh nghiệp có một dòng mỗi năm và đối chiếu các chỉ số của NVDA."""
+    nam = BoPhanTich().tinh_chi_so_nam(df_mau)
+    assert not nam.duplicated(["cik", "nam_tai_chinh"]).any()
+    nvda = nam[nam["symbol"] == "NVDA"].set_index("nam_tai_chinh")
+    assert nvda.loc[2021, "capex_pct"] == pytest.approx(1128 / 16675 * 100)
+    assert nvda.loc[2021, "rd_pct"] == pytest.approx(3924 / 16675 * 100)
+    assert nvda.loc[2021, "bien_ln_pct"] == pytest.approx(4332 / 16675 * 100)
+    assert pd.isna(nvda.loc[2021, "tang_truong_dt_pct"])
+    assert nvda.loc[2022, "tang_truong_dt_pct"] == pytest.approx((26914 / 16675 - 1) * 100)
+
+
+def test_khong_tinh_tang_truong_khi_thieu_nam_lien_truoc(df_mau: pd.DataFrame) -> None:
+    """Kiểm tra tăng trưởng doanh thu là NaN khi thiếu năm liền trước."""
+    df = df_mau[df_mau["nam_tai_chinh"] != 2022]
+    nam = BoPhanTich().tinh_chi_so_nam(df)
+    assert nam.loc[nam["nam_tai_chinh"] == 2023, "tang_truong_dt_pct"].isna().all()
+
+
+def test_chenh_lech_capex_theo_diem_phan_tram(df_mau: pd.DataFrame) -> None:
+    """Kiểm tra chênh lệch tỷ trọng CapEx bằng trung bình kỳ sau trừ kỳ trước, tính theo điểm phần trăm."""
+    bo = BoPhanTich()
+    nam = bo.tinh_chi_so_nam(df_mau)
+    dn = bo.tinh_thay_doi_doanh_nghiep(nam).set_index("symbol")
+    assert dn.index.is_unique
+    truoc = (1128 / 16675 + 976 / 26914) / 2
+    sau = (1833 / 26974 + 1069 / 60922) / 2
+    assert dn.loc["NVDA", "delta_capex_pct"] == pytest.approx((sau - truoc) * 100)
+
+
+def test_tong_hop_theo_nganh_va_giai_doan(df_mau: pd.DataFrame) -> None:
+    """Đối chiếu trung bình, trung vị và độ lệch chuẩn mẫu của tỷ trọng CapEx theo ngành và giai đoạn."""
+    bang = tong_hop(df_mau, ["nhom_nganh", "giai_doan"])
+    assert len(bang) == 8
+    nganh = df_mau.loc[df_mau["symbol"] == "NVDA", "nhom_nganh"].iloc[0]
+    dong = bang.set_index(["nhom_nganh", "giai_doan"]).loc[(nganh, "2018-2022")]
+    nam_2021 = 1128 / 16675 * 100
+    nam_2022 = 976 / 26914 * 100
+    assert dong["capex_pct_mean"] == pytest.approx((nam_2021 + nam_2022) / 2)
+    assert dong["capex_pct_median"] == pytest.approx((nam_2021 + nam_2022) / 2)
+    assert dong["capex_pct_std"] == pytest.approx(abs(nam_2021 - nam_2022) / 2**0.5)
+
+
+def test_tra_loi_dem_ho_so_mot_lan_moi_doanh_nghiep(df_mau: pd.DataFrame) -> None:
+    """Kiểm tra mỗi doanh nghiệp chỉ góp một lần vào tổng hồ sơ GenAI, thứ hạng và tương quan."""
+    kq = tra_loi_cau_hoi(df_mau)
+    assert kq["tong_ho_so_genai_2023_2026"] == 23 + 7 + 10 + 2
+    assert kq["dn_nhac_genai_nhieu_nhat"] == "NVDA"
+    assert kq["dn_tang_capex_manh_nhat"] == "MSFT"
+    assert kq["tuong_quan_pearson_capex"] == pytest.approx(-0.63280828)
+    assert kq["tuong_quan_spearman_capex"] == pytest.approx(-0.8)
+    assert kq["tuong_quan_pearson_rd"] == pytest.approx(-0.79258669)
+    assert kq["tuong_quan_spearman_rd"] == pytest.approx(-0.8)
+
+
+def test_thieu_rd_van_giu_doanh_nghiep_va_ho_so(df_mau: pd.DataFrame) -> None:
+    """Kiểm tra doanh nghiệp thiếu R&D vẫn được tính vào tổng hồ sơ GenAI và được loại khi tính tương quan R&D."""
+    df = df_mau[~((df_mau["symbol"] == "META") & (df_mau["chi_tieu"] == "rd"))]
+    bo = BoPhanTich()
+    dn = bo.tinh_thay_doi_doanh_nghiep(bo.tinh_chi_so_nam(df)).set_index("symbol")
+    assert pd.isna(dn.loc["META", "delta_rd_pct"])
+    kq = tra_loi_cau_hoi(df)
+    assert kq["tong_ho_so_genai_2023_2026"] == 42
+    assert kq["delta_rd_tb_dpt"] == pytest.approx(dn["delta_rd_pct"].mean())
+    # JNJ, MSFT, NVDA có số hồ sơ tăng dần và chênh lệch R&D giảm dần.
+    assert kq["tuong_quan_spearman_rd"] == pytest.approx(-1.0)
+
+
+def test_bang_rong(df_mau: pd.DataFrame) -> None:
+    """Kiểm tra bảng sạch rỗng gây ra LoiDuLieuError."""
+    with pytest.raises(LoiDuLieuError):
+        tra_loi_cau_hoi(df_mau.iloc[:0])
+
+
+def test_thieu_cot_du_lieu_sach(df_mau: pd.DataFrame) -> None:
+    """Kiểm tra ThieuCotError nêu rõ cột val bị thiếu trong bảng sạch."""
+    with pytest.raises(ThieuCotError, match="val"):
+        tra_loi_cau_hoi(df_mau.drop(columns="val"))
+
+
+def test_thieu_cot_nhom(df_mau: pd.DataFrame) -> None:
+    """Kiểm tra ThieuCotError nêu rõ tên cột nhóm không tồn tại."""
+    with pytest.raises(ThieuCotError, match="nganh_sai"):
+        tong_hop(df_mau, ["nganh_sai"])
