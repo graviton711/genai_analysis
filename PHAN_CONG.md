@@ -2,15 +2,15 @@
 
 ## 1. Bảng phân công
 
-*(Cập nhật cột số commit khớp `git shortlog -sn --all` trước khi nộp; mỗi thành viên ≥ 10 commit rải đều trên nhánh riêng.)*
+*(Cập nhật ngày 27/12/2026: cột số commit khớp `git shortlog -sn --all` (56 commit, đã tính cả commit cập nhật `PHAN_CONG.md` này); mỗi thành viên đều đạt ≥ 10 commit.)*
 
 | MSSV | Họ tên | Các mô-đun và lớp phụ trách | Số commit |
 | --- | --- | --- | --- |
-| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py`, `pyproject.toml` | 18 |
-| 25280021 | Trần Đăng Khoa | `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md` | 4 |
-| 25280097 | Vũ Tuấn Đạt | `phan_tich.py` (`BoPhanTich`, `tong_hop`, `tra_loi_cau_hoi`), `bieu_do.py` (`BoVeBieuDo`, `ve_bieu_do`), `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb` | 8 |
+| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py`, `tests/test_chay.py`, `pyproject.toml` | 23 |
+| 25280021 | Trần Đăng Khoa | `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md` | 10 |
+| 25280097 | Vũ Tuấn Đạt | `phan_tich.py` (`BoPhanTich`, `tong_hop`, `tra_loi_cau_hoi`), `bieu_do.py` (`BoVeBieuDo`, `ve_bieu_do`), `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb` | 23 |
 
-> Cột số commit đếm bằng `git shortlog -sn --all` (30 commit, gồm cả nhánh `origin/feat/lam-sach` và `origin/feat/phan-tich-bieu-do`). Ánh xạ danh tính: `graviton711` → Sơn (18); `Vu Tuan Dat` + `chokople` (cùng email `datvubsn@gmail.com`) → Đạt (2 + 6); `TKhoa1979` → Khoa (4).
+> Cột số commit đếm bằng `git shortlog -sn --all` = 56 commit trên `main` (đã tính cả commit cập nhật `PHAN_CONG.md` này). Ánh xạ danh tính: `graviton711` 21 + `Shan` 2 (2 merge commit `65fd375`, `ce1b2ea`) → Sơn 23; `Vu Tuan Dat` 2 + `chokople` 21 (cùng email `datvubsn@gmail.com`) → Đạt 23; `TKhoa1979` 10 → Khoa 10. Cả 3 thành viên đều đạt mốc tối thiểu 10 commit.
 
 ## 2. Luồng xử lý toàn hệ thống
 
@@ -150,7 +150,7 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame: ...
 # Hàm vỏ mỏng công khai (không ghi tệp): nhận thư mục thì gọi BoHopNhatNguon, nhận tệp lẻ thì gọi lớp con tương ứng
 ```
 
-Ngoài ra, `cau_hinh.yaml` và `src/sec_genai/cau_hinh.py` (`CauHinh`) đã được tạo (đường dẫn tương đối, `seed`, ngưỡng ngày `330–385`, bảng `anh_xa_nhom_nganh` gom 4 nhóm từ `GICS Sub-Industry`, bảng ánh xạ tag gồm cả `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` và `PaymentsToAcquireProductiveAssets`), `src/sec_genai/lop_co_so.py`, `src/sec_genai/nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai, nạp lười từng hàm để `import sec_genai` không lỗi khi mô-đun của thành viên khác còn trống trên `main`), `chay.py` (`argparse` 5 lựa chọn giai đoạn, `logging`, xuất `ket_qua/tom_tat.json`, bắt `LoiDuAnError` trả mã thoát khác 0), `tests/test_nap.py` (chạy trên `tests/du_lieu_mau/raw_mau/`) và `pyproject.toml` (khai báo `pythonpath = ["src"]` cho `pytest`), cùng `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py` và `tai_lieu/tu_dien_du_lieu.md` (đã gộp từ nhánh `feat/lam-sach` và cập nhật quy tắc khử trùng) đã cài đặt trên `main` ngày 22/12/2026.
+Ngoài ra, các mô-đun `src/sec_genai/cau_hinh.py`, `src/sec_genai/lop_co_so.py`, `src/sec_genai/nap.py`, `src/sec_genai/lam_sach.py`, `src/sec_genai/phan_tich.py`, `src/sec_genai/bieu_do.py`, `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai, nạp lười từng hàm), `chay.py` (nạp EFTS một lần trong `tat-ca`), 5 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py` (58 test), `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/tu_dien_du_lieu.md` (bản mở rộng 112 dòng, quy tắc `filed` sớm nhất rồi thứ tự tag trong `cau_hinh.yaml`) đã có đầy đủ trên `main` ngày 27/12/2026.
 
 ### 4.2 Trần Đăng Khoa (`25280021`)
 
@@ -181,7 +181,7 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
 
 Thứ tự 5 bước trong `BoLamSach.xu_ly`: (1) kiểm tra bảng rỗng / thiếu cột / cột giá trị toàn thiếu; (2) ép kiểu ngày & số, loại ngày lỗi ngoài `[2017, 2026]` như `2199-12-31`; (3) chuẩn hóa `unit` về chữ thường (`usd`) và ánh xạ tag XBRL về 4 tên chuẩn (`revenue`, `rd`, `capex`, `net_income`); (4) loại dòng thiếu `start/end/val`, lọc `form == "10-K"` dài `330–385` ngày, gán `nam_tai_chinh` theo ngày giữa kỳ và chia `giai_doan` (`2018-2022`, `2023-2026`); (5) khử trùng theo `(cik, chi_tieu, nam_tai_chinh)`: lấy bản nộp đầu tiên (`filed` sớm nhất) trước, rồi ưu tiên tag theo thứ tự trong `anh_xa_tag` của `cau_hinh.yaml` (tag đứng trước ưu tiên hơn, tức `uu_tien` nhỏ hơn thắng).
 
-Trong `tests/test_lam_sach.py` (chạy trên `tests/du_lieu_mau/mau_hop_nhat_tho.csv`), viết tối thiểu 6 test: đủ 3 ca biên bắt buộc (`test_lam_sach_bang_rong`, `test_lam_sach_thieu_cot`, `test_lam_sach_cot_toan_thieu` dùng `pytest.raises`), kiểm tra bất biến đầu vào, xử lý năm 53 tuần / ngày `2199-12-31`, và **kiểm thử bất biến** so sánh `thong_ke_lam_sach` với đáp số tính tay.
+Trong `tests/test_lam_sach.py` (chạy trên `tests/du_lieu_mau/mau_hop_nhat_tho.csv`), viết tối thiểu 6 test: đủ 3 ca biên bắt buộc (`test_lam_sach_bang_rong`, `test_lam_sach_thieu_cot`, `test_lam_sach_cot_toan_thieu` dùng `pytest.raises`), kiểm tra bất biến đầu vào, xử lý năm 53 tuần / ngày `2199-12-31`, và **kiểm thử bất biến** so sánh `thong_ke_lam_sach` với đáp số tính tay. Hiện `tests/test_lam_sach.py` có 12 test.
 
 ### 4.3 Vũ Tuấn Đạt (`25280097`)
 
@@ -220,7 +220,8 @@ def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]: ...
 
 # src/sec_genai/bieu_do.py
 class BoVeBieuDo:  # Quan hệ chứa: nhận CauHinh qua __init__
-    def __init__(self, cau_hinh: CauHinh) -> None: ...
+    def __init__(self, cau_hinh: CauHinh | None = None, ho_so: pd.DataFrame | None = None) -> None: ...
+    # Khi cau_hinh bỏ trống thì đọc cau_hinh.yaml theo vị trí tệp nguồn; ho_so là bảng EFTS tùy chọn
 
     def ve_tat_ca(self, df: pd.DataFrame, thu_muc_ra: Path) -> list[Path]: ...
     # Vẽ và lưu 4 ảnh .png (>= 150 dpi, không plt.show()) vào thu_muc_ra; trả danh sách đường dẫn tệp đã tạo
@@ -234,7 +235,7 @@ def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]: ...
 
 Bốn biểu đồ xuất vào `thu_muc_ra` (≥ 150 dpi, đủ nhãn trục, đơn vị, chú giải, không `plt.show()`, đóng figure sau khi lưu): `h1_capex_rd_theo_nganh.png` (cột nhóm 2 giai đoạn theo GICS), `h2_bien_loi_nhuan_tang_truong.png` (thanh ngang xếp hạng mức thay đổi theo doanh nghiệp), `h3_ho_so_genai_theo_nam.png` (đường xu hướng hồ sơ GenAI 2018–2026 theo ngành), `h4_tuong_quan_genai_dau_tu.png` (scatter số hồ sơ GenAI 2023–2026 với `delta_capex_pct`).
 
-Trong `tests/test_phan_tich.py` (≥ 4 test) và `tests/test_bieu_do.py` (≥ 2 test dùng `tmp_path`), chạy trên `tests/du_lieu_mau/mau_du_lieu_sach.csv`, phủ cả ca thường và ca biên (`ThieuCotError`, `LoiDuLieuError` với bảng rỗng).
+Trong `tests/test_phan_tich.py` (≥ 4 test; hiện 21 test) và `tests/test_bieu_do.py` (≥ 2 test dùng `tmp_path`; hiện 6 test), chạy trên `tests/du_lieu_mau/mau_du_lieu_sach.csv`, phủ cả ca thường và ca biên (`ThieuCotError`, `LoiDuLieuError` với bảng rỗng). Toàn bộ suite hiện có 58 test (`pytest -q`).
 
 ## 5. Chú thích thuật ngữ tài chính & công thức
 

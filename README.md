@@ -34,7 +34,7 @@ python chay.py --giai-doan bieu-do
 pytest -q
 ```
 
-Đặt dữ liệu thô đã tải vào `data/raw/` trước khi chạy (`facts/`, `efts/` và `sp500_constituents.csv`). Xóa sạch `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại lệnh `--giai-doan tat-ca` (không cần mạng) phải tái tạo đầy đủ đầu ra trong dưới 5 phút.
+Đặt dữ liệu thô đã tải vào `data/raw/` trước khi chạy (`facts/`, `efts/` và `sp500_constituents.csv`). Xóa sạch `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại lệnh `--giai-doan tat-ca` (không cần mạng) phải tái tạo đầy đủ đầu ra trong dưới 5 phút. Giai đoạn `bieu-do` đọc bảng sạch `data/processed/du_lieu_sach.csv` và dữ liệu EFTS `data/raw/efts/`; khi chạy `tat-ca`, EFTS được nạp một lần và dùng chung cho cả `nap` lẫn `bieu-do`.
 
 Sau khi thêm hoặc cập nhật thư viện, ghim lại phiên bản chính xác:
 
@@ -45,7 +45,7 @@ pip freeze > requirements.txt
 ## Cau truc thu muc
 
 ```text
-nhom29_sec_genai/
+GenAI_Analysis_SP500/
 |-- README.md
 |-- PHAN_CONG.md
 |-- requirements.txt
@@ -59,7 +59,7 @@ nhom29_sec_genai/
 |   |-- interim/              # sinh ra tu ma (bang hop nhat tho)
 |   `-- processed/            # sinh ra tu ma (bang sach cho phan tich)
 |-- src/
-|   `-- sec_genai/            # ke hoach doi ten tu src/nha_thau/
+|   `-- sec_genai/            # ma nguon chinh cua du an
 |       |-- __init__.py       # xuat dung 6 ham cong khai vo mong
 |       |-- cau_hinh.py       # lop CauHinh
 |       |-- lop_co_so.py      # lop truu tuong BoNapDuLieu va he ngoai le
@@ -72,7 +72,8 @@ nhom29_sec_genai/
 |   |-- test_nap.py
 |   |-- test_lam_sach.py
 |   |-- test_phan_tich.py
-|   `-- test_bieu_do.py
+|   |-- test_bieu_do.py
+|   `-- test_chay.py
 |-- notebooks/
 |   `-- 1.0-khao-sat-ban-dau.ipynb
 |-- ket_qua/
@@ -88,7 +89,7 @@ nhom29_sec_genai/
 
 ## Danh sach lop
 
-*(Trạng thái trên `main` (22/12/2026): `CauHinh`, `lop_co_so.py`, `nap.py`, `__init__.py`, `chay.py`, `lam_sach.py` cùng `tests/test_nap.py`, `tests/test_lam_sach.py` và `tai_lieu/tu_dien_du_lieu.md` đã cài đặt; `phan_tich.py`, `bieu_do.py` cùng các test tương ứng đang ở nhánh riêng chưa gộp vào `main`.)*
+*(Trạng thái trên `main` (27/12/2026): đã cài đặt đầy đủ `CauHinh`, `lop_co_so.py`, `nap.py`, `lam_sach.py`, `phan_tich.py`, `bieu_do.py`, `__init__.py`, `chay.py`; 5 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py` (tổng 58 test); cùng `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/tu_dien_du_lieu.md`.)*
 
 | Lớp | Tệp | Trách nhiệm |
 | --- | --- | --- |
@@ -105,7 +106,7 @@ nhom29_sec_genai/
 
 ## Quyet dinh lam sach du lieu
 
-*(Các số liệu trước làm sạch dưới đây đo trực tiếp từ dữ liệu thô `data/raw/` của **44 doanh nghiệp S&P 500** trên **681.518 dòng XBRL** từ năm 2017; cột số liệu sau làm sạch sẽ cập nhật khớp `ket_qua/tom_tat.json` sau khi chạy pipeline.)*
+*(Các số liệu trước làm sạch dưới đây đo trực tiếp từ dữ liệu thô `data/raw/` của **44 doanh nghiệp S&P 500** trên **681.518 dòng XBRL** từ năm 2017; sau làm sạch còn **1.425 dòng** trên **359 company-year** của **44 doanh nghiệp**, khớp `ket_qua/tom_tat.json`.)*
 
 | Khuyết tật gặp phải | Cách xử lý | Lý do chọn cách đó |
 | --- | --- | --- |
@@ -124,18 +125,16 @@ nhom29_sec_genai/
 
 ## Ket qua chinh
 
-*(Kế hoạch đầu ra — sẽ điền con số chính xác khớp `ket_qua/tom_tat.json` sau khi hoàn tất cài đặt và chạy `python chay.py --giai-doan tat-ca`.)*
+- **Câu hỏi 1 — Chuyển dịch cơ cấu đầu tư & biên lợi nhuận (2023–2026 vs 2018–2022):** Ngành tăng `CapEx` mạnh nhất là `Phần mềm & Dịch vụ IT` (**+3,41 đpt**, sau đó `Bán dẫn & Thiết bị` **+3,24 đpt**; `Nền tảng số & Phần cứng` **+0,74 đpt**; `Y tế & Công nghiệp (Đối chứng)` **+0,28 đpt**). Trung bình 44 doanh nghiệp: ΔCapEx **+1,92 đpt**, ΔR&D **−0,01 đpt**, Δbiên LN **+1,57 đpt**. Dịch chuyển lớn nhất theo doanh nghiệp: `ORCL` CapEx **+35,88 đpt**; `PLTR` R&D **−20,76 đpt** và biên LN **+87,74 đpt**.
+- **Câu hỏi 2 — Đối chiếu đề cập Generative AI và hành động đầu tư (2023–2026):** Tổng **357 hồ sơ** GenAI 2023–2026; `IBM` nhắc nhiều nhất. Cao nhất `Phần mềm & Dịch vụ IT` **187 hồ sơ** (TB 17,0 hồ sơ/DN), thấp nhất `Y tế & Công nghiệp (Đối chứng)` **13 hồ sơ** (TB 1,18 hồ sơ/DN), tỉ số **14,38 lần**. Tương quan với ΔCapEx: Pearson **−0,084**, Spearman **−0,313** (44 DN); với ΔR&D: Pearson **−0,190**, Spearman **−0,081** (43 DN, thiếu `AMZN`).
 
-- **Câu hỏi 1 — Chuyển dịch cơ cấu đầu tư & biên lợi nhuận (2023–2026 vs 2018–2022):** `<chờ chạy pipeline — cập nhật từ tom_tat.json: nganh_tang_capex_manh_nhat, delta_capex_tb_dpt, dn_tang_capex_manh_nhat, delta_rd_tb_dpt, delta_bien_ln_tb_dpt>`.
-- **Câu hỏi 2 — Đối chiếu đề cập Generative AI và hành động đầu tư (2023–2026):** `<chờ chạy pipeline — cập nhật từ tom_tat.json: tong_ho_so_genai_2023_2026, dn_nhac_genai_nhieu_nhat, tuong_quan_pearson_capex, tuong_quan_spearman_capex>`.
-
-Biểu đồ dự kiến:
+Biểu đồ:
 - `ket_qua/hinh/h1_capex_rd_theo_nganh.png`
 - `ket_qua/hinh/h2_bien_loi_nhuan_tang_truong.png`
 - `ket_qua/hinh/h3_ho_so_genai_theo_nam.png`
 - `ket_qua/hinh/h4_tuong_quan_genai_dau_tu.png`
 
-Bảng dự kiến:
+Bảng:
 - `ket_qua/bang/b1_tong_hop_theo_nganh_gics.csv`
 - `ket_qua/bang/b2_thay_doi_theo_doanh_nghiep.csv`
 
