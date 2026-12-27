@@ -1,10 +1,14 @@
 """Phân tích tỷ trọng đầu tư, hiệu quả tài chính và số hồ sơ đề cập GenAI."""
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import LoiDuLieuError, ThieuCotError
+
+DUONG_DAN_CAU_HINH = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
 
 
 class BoPhanTich:
@@ -14,13 +18,14 @@ class BoPhanTich:
         """Đọc lược đồ bảng sạch và hai giai đoạn phân tích.
 
         Tham số:
-            cau_hinh: Cấu hình dự án, mặc định đọc từ cau_hinh.yaml.
+            cau_hinh: Cấu hình dự án, mặc định đọc cau_hinh.yaml ở gốc kho
+                theo vị trí tệp này, không phụ thuộc thư mục làm việc.
 
         Ngoại lệ:
             LoiCauHinhError: Khi cấu hình thiếu khóa bắt buộc.
         """
         if cau_hinh is None:
-            cau_hinh = CauHinh.tu_yaml("cau_hinh.yaml")
+            cau_hinh = CauHinh.tu_yaml(DUONG_DAN_CAU_HINH)
         self._nam_dau = cau_hinh["nam_bat_dau"]
         self._nam_cuoi = cau_hinh["nam_ket_thuc"]
         self._moc_truoc, self._moc_sau = cau_hinh["moc_chia_giai_doan"]

@@ -12,6 +12,8 @@ from .cau_hinh import CauHinh
 from .lop_co_so import LoiDuLieuError, ThieuCotError
 from .phan_tich import BoPhanTich
 
+DUONG_DAN_CAU_HINH = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
+
 
 class BoVeBieuDo:
     """Xuất biểu đồ PNG theo cấu hình của dự án."""
@@ -22,7 +24,8 @@ class BoVeBieuDo:
         """Chuẩn bị cấu hình và nguồn hồ sơ cho biểu đồ theo năm.
 
         Tham số:
-            cau_hinh: Cấu hình dự án, mặc định đọc từ cau_hinh.yaml.
+            cau_hinh: Cấu hình dự án, mặc định đọc cau_hinh.yaml ở gốc kho
+                theo vị trí tệp này, không phụ thuộc thư mục làm việc.
             ho_so: Bảng EFTS theo cik và nam_nop. Khi thiếu bảng này, H3 chỉ
                 tính hồ sơ của các năm có dữ liệu tài chính tương ứng.
 
@@ -30,7 +33,7 @@ class BoVeBieuDo:
             LoiCauHinhError: Khi cấu hình thiếu khóa bắt buộc.
         """
         if cau_hinh is None:
-            cau_hinh = CauHinh.tu_yaml("cau_hinh.yaml")
+            cau_hinh = CauHinh.tu_yaml(DUONG_DAN_CAU_HINH)
         self._ho_so = ho_so
         self._phan_tich = BoPhanTich(cau_hinh)
         self._dpi = max(150, cau_hinh["dpi_bieu_do"])

@@ -88,3 +88,13 @@ def test_khong_cong_lap_ho_so_efts(df_mau, tmp_path):
     bo_ve = BoVeBieuDo(ho_so=ho_so)
     with pytest.raises(LoiDuLieuError, match="Trùng"):
         bo_ve.ve_tat_ca(df_mau, tmp_path)
+
+
+def test_mac_dinh_khong_phu_thuoc_thu_muc_lam_viec(df_mau, tmp_path, monkeypatch):
+    # Không có cau_hinh.yaml trong cwd: cấu hình mặc định vẫn đọc từ gốc kho.
+    monkeypatch.chdir(tmp_path)
+    assert not (tmp_path / "cau_hinh.yaml").exists()
+    assert repr(BoVeBieuDo()) == "BoVeBieuDo(dpi=150)"
+    tep = ve_bieu_do(df_mau, tmp_path / "hinh")
+    assert len(tep) == 4
+    assert all(p.is_file() for p in tep)

@@ -239,3 +239,12 @@ def test_spearman_dong_hang_va_thieu_cap():
     assert so_cap == 3
     assert pearson == pytest.approx(0.8660254)
     assert spearman == pytest.approx(0.8660254)
+
+
+def test_mac_dinh_khong_phu_thuoc_thu_muc_lam_viec(df_mau, tmp_path, monkeypatch):
+    # Không có cau_hinh.yaml trong cwd: cấu hình mặc định vẫn đọc từ gốc kho.
+    monkeypatch.chdir(tmp_path)
+    assert not (tmp_path / "cau_hinh.yaml").exists()
+    assert BoPhanTich().moc_chia_giai_doan == (2022, 2023)
+    bang = tong_hop(df_mau, ["nhom_nganh"])
+    assert not bang.empty
