@@ -59,7 +59,8 @@ def test_tong_hop_theo_nganh_va_giai_doan(df_mau: pd.DataFrame) -> None:
     nam_2022 = 976 / 26914 * 100
     assert dong["capex_pct_mean"] == pytest.approx((nam_2021 + nam_2022) / 2)
     assert dong["capex_pct_median"] == pytest.approx((nam_2021 + nam_2022) / 2)
-    assert dong["capex_pct_std"] == pytest.approx(abs(nam_2021 - nam_2022) / 2**0.5)
+    # Chỉ có NVDA trong nhóm nên không tính được độ lệch chuẩn mẫu.
+    assert pd.isna(dong["capex_pct_std"])
 
 
 def test_tra_loi_cau_hoi_dem_ho_so_mot_lan_moi_doanh_nghiep(df_mau: pd.DataFrame) -> None:
@@ -159,3 +160,82 @@ def test_tra_loi_cau_hoi_nganh_khong_co_ho_so(df_mau: pd.DataFrame) -> None:
     df.loc[df["symbol"] == "META", "tong_ho_so_genai_23_26"] = 0
     kq = tra_loi_cau_hoi(df)
     assert kq["ho_so_genai_theo_nganh"]["ty_so_cao_nhat_tren_thap_nhat"] is None
+
+
+def test_ho_so_mau_thuan_trong_cung_cong_ty(df_mau):
+    df_mau.loc[0, "tong_ho_so_genai_23_26"] = 999
+    with pytest.raises(LoiDuLieuError, match="tong_ho_so"):
+        tra_loi_cau_hoi(df_mau)
+
+
+def test_thieu_ho_so_o_dong_dau(df_mau):
+    # Đổi thứ tự chỉ tiêu không được làm mất tổng đã biết.
+    df_mau.loc[0, "tong_ho_so_genai_23_26"] = pd.NA
+    ket_qua = tra_loi_cau_hoi(df_mau)
+    assert ket_qua["tong_ho_so_genai_2023_2026"] == 42
+
+
+def test_thieu_toan_bo_ho_so(df_mau):
+    df_mau["tong_ho_so_genai_23_26"] = pd.NA
+    ket_qua = tra_loi_cau_hoi(df_mau)
+    assert ket_qua["tong_ho_so_genai_2023_2026"] is None
+    assert ket_qua["so_dn_tuong_quan_capex"] == 0
+    assert ket_qua["tuong_quan_spearman_capex"] is None
+
+
+def test_tat_ca_deu_giam_capex(df_mau):
+    la_capex = df_mau["chi_tieu"] == "capex"
+    ky_sau = df_mau["nam_tai_chinh"] >= 2023
+    df_mau.loc[la_capex & ky_sau, "val"] = 0
+    ket_qua = tra_loi_cau_hoi(df_mau)
+    assert ket_qua["dn_tang_capex_manh_nhat"] is None
+    assert ket_qua["nganh_tang_capex_manh_nhat"] is None
+    assert ket_qua["dn_thay_doi_manh_nhat"]["capex"]["thay_doi_dpt"] < 0
+
+
+def test_nhan_ky_sai(df_mau):
+    df_mau.loc[0, "giai_doan"] = "2023-2026"
+    with pytest.raises(LoiDuLieuError, match="giai_doan"):
+        tra_loi_cau_hoi(df_mau)
+
+
+def test_trung_binh_nganh_moi_cong_ty_mot_lan(df_mau):
+    # NVDA có ít năm hơn nhưng vẫn chiếm một nửa trọng số của ngành.
+    giu_nvda = (df_mau["symbol"] == "NVDA") & (df_mau["nam_tai_chinh"] != 2022)
+    giu_msft = df_mau["symbol"] == "MSFT"
+    bang = df_mau[giu_nvda | giu_msft].copy()
+    bang["nhom_nganh"] = "A"
+    bang.loc[bang["chi_tieu"] == "revenue", "val"] = 100
+    la_capex = bang["chi_tieu"] == "capex"
+    ky_sau = bang["nam_tai_chinh"] >= 2023
+    bang.loc[la_capex, "val"] = 0
+    bang.loc[la_capex & ky_sau & (bang["symbol"] == "NVDA"), "val"] = 20
+    bang.loc[bang["chi_tieu"] == "rd", "val"] = pd.NA
+    # Kỳ trước NVDA có một năm, MSFT có hai năm. Mỗi công ty vẫn góp 50%.
+    la_msft = bang["symbol"] == "MSFT"
+    bang.loc[la_capex & la_msft & ~ky_sau, "val"] = 4
+    thong_ke = tong_hop(bang, ["nhom_nganh", "giai_doan"])
+    theo_ky = thong_ke.set_index("giai_doan")
+    truoc = theo_ky.loc["2018-2022", "capex_pct_mean"]
+    sau = theo_ky.loc["2023-2026", "capex_pct_mean"]
+    assert truoc == pytest.approx(2)
+    assert sau == pytest.approx(10)
+
+    ket_qua = tra_loi_cau_hoi(bang)
+    nganh = ket_qua["thay_doi_theo_nganh"]["A"]
+    assert nganh["delta_capex_tb_dpt"] == pytest.approx(sau - truoc)
+    assert nganh["so_dn_rd"] == 0
+    assert nganh["delta_rd_tb_dpt"] is None
+
+
+def test_spearman_dong_hang_va_thieu_cap():
+    # Hạng hồ sơ là 1.5, 1.5, 3. Hạng thay đổi là 1, 2, 3.
+    bang = pd.DataFrame({
+        "tong_ho_so_genai_23_26": [2, 2, 8, 20],
+        "delta_capex_pct": [-1, 0, 1, None],
+    })
+    bo = BoPhanTich()
+    so_cap, pearson, spearman = bo._tinh_tuong_quan(bang, "delta_capex_pct")
+    assert so_cap == 3
+    assert pearson == pytest.approx(0.8660254)
+    assert spearman == pytest.approx(0.8660254)

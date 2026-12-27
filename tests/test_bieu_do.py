@@ -76,3 +76,15 @@ def test_ve_bieu_do_ho_so_khi_thieu_nam_tai_chinh(df_mau: pd.DataFrame) -> None:
     assert theo_nam[2024] == 12
     assert theo_nam[2025] == 6
     assert tong == 18
+
+
+def test_khong_cong_lap_ho_so_efts(df_mau, tmp_path):
+    # Hai dòng cùng công ty và năm có thể làm số hồ sơ tăng gấp đôi.
+    ho_so = pd.DataFrame({
+        "cik": ["0001045810", "0001045810"],
+        "nam_nop": [2025, 2025],
+        "so_ho_so_genai_nam": [6, 6],
+    })
+    bo_ve = BoVeBieuDo(ho_so=ho_so)
+    with pytest.raises(LoiDuLieuError, match="Trùng"):
+        bo_ve.ve_tat_ca(df_mau, tmp_path)

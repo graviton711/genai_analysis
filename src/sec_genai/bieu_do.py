@@ -9,6 +9,7 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
 from .cau_hinh import CauHinh
+from .lop_co_so import LoiDuLieuError, ThieuCotError
 from .phan_tich import BoPhanTich
 
 
@@ -50,21 +51,19 @@ class BoVeBieuDo:
         hinh = Figure(figsize=(12, 6), layout="constrained")
         truc = hinh.subplots(1, 2)
         truoc, sau = self._giai_doan
-        # Tách hai kỳ trước khi tính tỷ trọng trung bình của từng ngành.
-        ky_truoc = nam[nam["giai_doan"] == truoc]
-        ky_sau = nam[nam["giai_doan"] == sau]
+        # Dùng đúng các giá trị trung bình đã tính cho bảng CSV theo ngành.
+        bang = self._phan_tich.thong_ke_chi_so(nam, ["nhom_nganh", "giai_doan"])
+        ky_truoc = bang[bang["giai_doan"] == truoc].set_index("nhom_nganh")
+        ky_sau = bang[bang["giai_doan"] == sau].set_index("nhom_nganh")
         cac_nganh = sorted(nam["nhom_nganh"].unique())
         chi_so = [("capex_pct", "CapEx"), ("rd_pct", "R&D")]
-        for i in range(len(chi_so)):
-            ax = truc[i]
-            cot, ten = chi_so[i]
-            tb_truoc = ky_truoc.groupby("nhom_nganh")[cot].mean()
-            tb_sau = ky_sau.groupby("nhom_nganh")[cot].mean()
-
-            # Xếp hai dãy theo cùng thứ tự, kể cả khi một ngành thiếu dữ liệu ở một kỳ.
+        for vi_tri_truc in range(len(chi_so)):
+            cot, ten = chi_so[vi_tri_truc]
+            ax = truc[vi_tri_truc]
+            cot_trung_binh = cot + "_mean"
             ty_le = pd.DataFrame(index=cac_nganh)
-            ty_le[truoc] = tb_truoc
-            ty_le[sau] = tb_sau
+            ty_le[truoc] = ky_truoc[cot_trung_binh]
+            ty_le[sau] = ky_sau[cot_trung_binh]
 
             # Mỗi ngành có hai cột nằm hai bên vị trí nhãn ngành.
             vi_tri = np.arange(len(ty_le))
@@ -88,10 +87,12 @@ class BoVeBieuDo:
             ("delta_tang_truong_dt_pct", "Tăng trưởng doanh thu"),
         ]
         truc = hinh.subplots(1, 2)
-        for i in range(len(chi_so)):
-            ax = truc[i]
-            cot, ten = chi_so[i]
-            bang = dn.dropna(subset=[cot]).sort_values(cot)
+        for vi_tri_truc in range(len(chi_so)):
+            cot, ten = chi_so[vi_tri_truc]
+            ax = truc[vi_tri_truc]
+            # Chỉ xếp hạng công ty có đủ dữ liệu của chỉ số đang vẽ.
+            bang = dn.dropna(subset=[cot])
+            bang = bang.sort_values(cot)
             mau = []
             for gia_tri in bang[cot]:
                 if gia_tri >= 0:
@@ -106,6 +107,20 @@ class BoVeBieuDo:
             ax.set_ylabel("Mã doanh nghiệp")
         return hinh
 
+    def _kiem_tra_efts(self) -> None:
+        """Kiểm tra bảng đếm hồ sơ theo doanh nghiệp và năm nộp."""
+        # EFTS đã đếm theo công ty và năm. Hai dòng cùng khóa sẽ nhân đôi hồ sơ.
+        for cot in ["cik", "nam_nop", "so_ho_so_genai_nam"]:
+            if cot not in self._ho_so.columns:
+                raise ThieuCotError(f"Thiếu cột EFTS: {cot}")
+            if self._ho_so[cot].isna().any():
+                raise LoiDuLieuError(f"EFTS thiếu giá trị {cot}")
+        if self._ho_so.duplicated(["cik", "nam_nop"]).any():
+            raise LoiDuLieuError("Trùng cik và nam_nop trong EFTS")
+        so_ho_so = self._ho_so["so_ho_so_genai_nam"]
+        if (so_ho_so < 0).any() or (so_ho_so % 1 != 0).any():
+            raise LoiDuLieuError("Số hồ sơ EFTS phải là số nguyên không âm")
+
     def _ve_ho_so(self, nam: pd.DataFrame, mau_nganh: dict[str, str]) -> Figure:
         """Đếm hồ sơ theo năm nộp, gắn ngành một lần cho mỗi CIK trong mẫu."""
         cac_nam = range(self._nam_dau, self._nam_cuoi + 1)
@@ -114,6 +129,7 @@ class BoVeBieuDo:
             ho_so = nam.rename(columns={"nam_tai_chinh": "nam_nop"})
             nhan = "Năm nộp hồ sơ có dữ liệu tài chính tương ứng"
         else:
+            self._kiem_tra_efts()
             doanh_nghiep = nam[["cik", "nhom_nganh"]].drop_duplicates()
             ho_so = self._ho_so.merge(doanh_nghiep, on="cik", how="inner", validate="many_to_one")
             nhan = f"Năm nộp hồ sơ SEC EFTS ({len(doanh_nghiep)} doanh nghiệp trong mẫu)"
@@ -121,7 +137,9 @@ class BoVeBieuDo:
         bang = pd.DataFrame(index=cac_nam)
         for nganh in mau_nganh:
             nhom = ho_so[ho_so["nhom_nganh"] == nganh]
-            tong_nam = nhom.groupby("nam_nop")["so_ho_so_genai_nam"].sum()
+            # Nếu cả năm thiếu số liệu, giữ ô trống để phân biệt với 0 hồ sơ.
+            theo_nam = nhom.groupby("nam_nop")
+            tong_nam = theo_nam["so_ho_so_genai_nam"].sum(min_count=1)
             bang[nganh] = tong_nam
         if self._ho_so is not None:
             # EFTS đủ cả mẫu. Những năm thiếu báo cáo tài chính vẫn có thể có hồ sơ.
@@ -143,16 +161,23 @@ class BoVeBieuDo:
         hinh = Figure(figsize=(11, 6), layout="constrained")
         ax = hinh.subplots()
         for nganh, mau in mau_nganh.items():
+            # Mỗi điểm cần đủ hai giá trị như khi tính tương quan.
             nhom = dn[dn["nhom_nganh"] == nganh]
+            nhom = nhom.dropna(subset=["tong_ho_so_genai_23_26", "delta_capex_pct"])
+            if nhom.empty:
+                continue
             ax.scatter(
                 nhom["tong_ho_so_genai_23_26"], nhom["delta_capex_pct"],
                 color=mau, label=nganh, s=65, alpha=0.8,
             )
+        if not ax.collections:
+            ax.text(0.5, 0.5, "Thiếu cặp dữ liệu để tính tương quan", transform=ax.transAxes, ha="center")
         ax.axhline(0, color="#263747", linewidth=0.8)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         ax.set_xlabel(f"Số hồ sơ đề cập GenAI ({self._giai_doan[1]})")
         ax.set_ylabel("Thay đổi tỷ trọng CapEx / Doanh thu (điểm phần trăm)")
-        ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncols=2, fontsize=9)
+        if ax.collections:
+            ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncols=2, fontsize=9)
         return hinh
 
     def _luu_hinh(
@@ -191,7 +216,10 @@ class BoVeBieuDo:
         for i, nganh in enumerate(cac_nganh):
             mau_nganh[nganh] = bang_mau[i % len(bang_mau)]
         nam_cuoi = nam[nam["nam_tai_chinh"] == self._nam_cuoi]
-        so_dn = nam_cuoi["cik"].nunique()
+        # Một dòng thiếu hết chỉ tiêu chưa đủ để tính là có báo cáo.
+        cac_cot = ["revenue", "capex", "rd", "net_income"]
+        co_so_lieu = nam_cuoi.dropna(subset=cac_cot, how="all")
+        so_dn = co_so_lieu["cik"].nunique()
         ghi_chu = f"Năm {self._nam_cuoi} có dữ liệu tài chính của {so_dn}/{len(dn)} doanh nghiệp."
         truoc, sau = self._giai_doan
         so_sanh = f"{sau} so với {truoc}"
@@ -202,7 +230,7 @@ class BoVeBieuDo:
             self._ve_dau_tu(nam),
             "h1_capex_rd_theo_nganh.png",
             "Tỷ trọng đầu tư theo nhóm ngành GICS",
-            ghi_chu,
+            "Mỗi công ty có trọng số bằng nhau. " + ghi_chu,
         )
         h2 = self._luu_hinh(
             thu_muc_ra,
@@ -211,9 +239,9 @@ class BoVeBieuDo:
             f"Thay đổi hiệu quả tài chính • {so_sanh}",
             ghi_chu,
         )
-        ghi_chu_ho_so = ghi_chu
+        ghi_chu_ho_so = ghi_chu + " Chỉ đếm hồ sơ ở các năm có dòng trong bảng sạch."
         if self._ho_so is not None:
-            ghi_chu_ho_so = "Số hồ sơ tính đến thời điểm thu thập dữ liệu EFTS."
+            ghi_chu_ho_so = "Năm cuối chỉ tính đến ngày thu thập hồ sơ EFTS."
         h3 = self._luu_hinh(
             thu_muc_ra,
             self._ve_ho_so(nam, mau_nganh),
