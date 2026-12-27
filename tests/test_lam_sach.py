@@ -188,3 +188,51 @@ def test_thong_ke_lam_sach_thieu_cot(df_mau: pd.DataFrame) -> None:
     sau = lam_sach(df_mau)
     with pytest.raises(ThieuCotError, match="val"):
         thong_ke_lam_sach(truoc=df_mau.drop(columns="val"), sau=sau)
+
+
+def test_anh_xa_tag_uu_tien_theo_cau_hinh_khi_cung_filed(cau_hinh, df_mau):
+    """Thu tu anh_xa_tag trong cau_hinh.yaml thang khi cung ngay filed."""
+    anh_xa = cau_hinh.anh_xa_tag
+    assert anh_xa["revenue"][:2] == [
+        "Revenues",
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+    ]
+    assert anh_xa["rd"][:2] == [
+        "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost",
+        "ResearchAndDevelopmentExpense",
+    ]
+
+    dong_msft = df_mau[
+        (df_mau["symbol"] == "MSFT")
+        & (df_mau["tag"] == "RevenueFromContractWithCustomerExcludingAssessedTax")
+        & (df_mau["form"] == "10-K")
+    ].iloc[0]
+    dong_revenues = dong_msft.copy()
+    dong_revenues["tag"] = "Revenues"
+    dong_revenues["val"] = 111
+    dong_revenue_cc = dong_msft.copy()
+    dong_revenue_cc["val"] = 222
+
+    dong_nvda_rd = df_mau[
+        (df_mau["symbol"] == "NVDA")
+        & (df_mau["tag"] == "ResearchAndDevelopmentExpense")
+    ].iloc[0]
+    dong_rd_uu_tien = dong_nvda_rd.copy()
+    dong_rd_uu_tien["tag"] = (
+        "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"
+    )
+    dong_rd_uu_tien["val"] = 333
+    dong_rd_goc = dong_nvda_rd.copy()
+    dong_rd_goc["val"] = 444
+
+    df = pd.DataFrame(
+        [dong_revenues, dong_revenue_cc, dong_rd_uu_tien, dong_rd_goc]
+    )
+    kq = BoLamSach(cau_hinh).xu_ly(df)
+
+    rev = kq[(kq["symbol"] == "MSFT") & (kq["chi_tieu"] == "revenue")]
+    rd = kq[(kq["symbol"] == "NVDA") & (kq["chi_tieu"] == "rd")]
+    assert len(rev) == 1
+    assert float(rev.iloc[0]["val"]) == pytest.approx(111)
+    assert len(rd) == 1
+    assert float(rd.iloc[0]["val"]) == pytest.approx(333)

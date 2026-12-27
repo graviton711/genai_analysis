@@ -234,17 +234,42 @@ def _ghi_tom_tat(cau_hinh: Any, du_lieu: dict[str, Any]) -> Path:
     return duong_dan
 
 
-def _chay_nap(cau_hinh: Any) -> dict[str, Any]:
+class _NapEftsDaTai:
+    """Bo nap EFTS dung lai bang da tai san thay vi doc tep JSON them lan nua.
+
+    BoHopNhatNguon chi can giao dien nap(duong_dan) -> DataFrame, nen lop bao
+    noi bo nay dung lai duoc bang EFTS da tai ma khong doi API cong khai cua
+    sec_genai.nap.
+    """
+
+    def __init__(self, bang: pd.DataFrame) -> None:
+        """Giu bang EFTS da tai de tra lai cho moi lan nap."""
+        self._bang = bang
+
+    def nap(self, duong_dan: Path) -> pd.DataFrame:
+        """Tra ban sao bang EFTS da tai, bo qua duong dan tep goc."""
+        return self._bang.copy()
+
+    def __repr__(self) -> str:
+        """Mo ta ngan rang day la bo nap EFTS da tai san."""
+        return "NapSecEfts(da_tai)"
+
+
+def _chay_nap(cau_hinh: Any, ho_so: pd.DataFrame | None = None) -> dict[str, Any]:
     """Chay giai doan nap: hop nhat 3 nguon tho va ghi bang trung gian.
 
     Tham so:
         cau_hinh: doi tuong CauHinh da nap.
+        ho_so: bang EFTS da tai san (cot cik, nam_nop, so_ho_so_genai_nam).
+            Khi truyen bang nay, buoc hop nhat dung lai bang do thay vi doc
+            lai thu muc EFTS; khi None, ham tu nap EFTS nhu truoc.
 
     Tra ve:
         Tu dien gom so_dong_vao, so_dong_ra va so_dong_loai.
 
     Ngoai le:
-        LoiDuLieuError: khi nguon tho thieu hoac sai cau truc.
+        LoiDuLieuError: khi nguon tho thieu hoac sai cau truc, ke ca loi doc
+            tep EFTS tu NapSecEfts khi ho_so la None.
         ThieuCotError: khi CSV S&P 500 thieu cot bat buoc.
     """
     from sec_genai.nap import BoHopNhatNguon, NapSecEfts, NapSecFacts, NapSp500Csv
@@ -252,10 +277,11 @@ def _chay_nap(cau_hinh: Any) -> dict[str, Any]:
     bat_dau = time.perf_counter()
     LOGGER.info("Bat dau giai doan nap")
     thu_muc_raw = _lay_duong_dan(cau_hinh, "raw")
+    bo_nap_efts = NapSecEfts(cau_hinh) if ho_so is None else _NapEftsDaTai(ho_so)
     bo_hop_nhat = BoHopNhatNguon(
         cau_hinh,
         NapSecFacts(cau_hinh),
-        NapSecEfts(cau_hinh),
+        bo_nap_efts,
         NapSp500Csv(),
     )
     df = bo_hop_nhat.hop_nhat(thu_muc_raw)
@@ -353,18 +379,26 @@ def _chay_phan_tich(cau_hinh: Any) -> dict[str, Any]:
     return {"ket_qua": ket_qua, "bang": danh_sach_bang}
 
 
-def _chay_bieu_do(cau_hinh: Any) -> dict[str, Any]:
+def _chay_bieu_do(
+    cau_hinh: Any, ho_so: pd.DataFrame | None = None
+) -> dict[str, Any]:
     """Chay giai doan bieu-do: ve 4 hinh tu bang sach vao thu muc hinh.
 
     Tham so:
         cau_hinh: doi tuong CauHinh da nap.
+        ho_so: bang EFTS da tai san (cot cik, nam_nop, so_ho_so_genai_nam).
+            Khi truyen bang nay (duong tat-ca), ham khong doc lai du lieu
+            EFTS. Khi None, ham tu nap EFTS tu thu muc trong cau hinh
+            (duong_dan.efts, mac dinh data/raw/efts) nen chay doc lap bang
+            --giai-doan bieu-do van duoc nhung gio phu thuoc du lieu EFTS do.
 
     Tra ve:
         Tu dien gom danh sach duong dan hinh da tao.
 
     Ngoai le:
-        LoiDuLieuError: khi bang sach thieu, rong hoac du lieu khong hop le.
-        ThieuCotError: khi bang sach thieu cot bat buoc.
+        LoiDuLieuError: khi bang sach thieu, rong hoac du lieu khong hop le,
+            hoac khi tu nap EFTS ma tep EFTS thieu/sai cau truc (NapSecEfts).
+        ThieuCotError: khi bang sach hoac bang EFTS thieu cot bat buoc.
     """
     from sec_genai.bieu_do import BoVeBieuDo
     from sec_genai.nap import NapSecEfts
@@ -375,7 +409,8 @@ def _chay_bieu_do(cau_hinh: Any) -> dict[str, Any]:
     df = _doc_csv(duong_dan_vao)
     thu_muc_hinh = _lay_duong_dan(cau_hinh, "hinh")
     thu_muc_hinh.mkdir(parents=True, exist_ok=True)
-    ho_so = NapSecEfts(cau_hinh).nap(_lay_duong_dan(cau_hinh, "efts"))
+    if ho_so is None:
+        ho_so = NapSecEfts(cau_hinh).nap(_lay_duong_dan(cau_hinh, "efts"))
     bo_bieu_do = BoVeBieuDo(cau_hinh, ho_so)
     danh_sach_hinh = bo_bieu_do.ve_tat_ca(df, thu_muc_hinh)
     hinh = []
@@ -400,6 +435,10 @@ def _chay_bieu_do(cau_hinh: Any) -> dict[str, Any]:
 def _chay_tat_ca(cau_hinh: Any) -> dict[str, Any]:
     """Chay du 4 giai doan theo thu tu va ghi ket_qua/tom_tat.json.
 
+    Bang EFTS duoc tai mot lan duy nhat o dau lan chay va dung chung cho
+    buoc nap (thong qua _NapEftsDaTai) lan buoc bieu-do, tranh doc lai tep
+    EFTS hai lan.
+
     Tham so:
         cau_hinh: doi tuong CauHinh da nap.
 
@@ -409,15 +448,18 @@ def _chay_tat_ca(cau_hinh: Any) -> dict[str, Any]:
     Ngoai le:
         LoiDuAnError: khi mot giai doan that bai.
     """
+    from sec_genai.nap import NapSecEfts
+
     bat_dau = time.perf_counter()
     LOGGER.info("Bat dau chay tat-ca giai doan")
-    _chay_nap(cau_hinh)
+    ho_so = NapSecEfts(cau_hinh).nap(_lay_duong_dan(cau_hinh, "efts"))
+    _chay_nap(cau_hinh, ho_so)
     print("[xong] nap")
     ket_qua_lam_sach = _chay_lam_sach(cau_hinh)
     print("[xong] lam-sach")
     ket_qua_phan_tich = _chay_phan_tich(cau_hinh)
     print("[xong] phan-tich")
-    ket_qua_bieu_do = _chay_bieu_do(cau_hinh)
+    ket_qua_bieu_do = _chay_bieu_do(cau_hinh, ho_so)
     print("[xong] bieu-do")
 
     bang_duong_dan = cau_hinh["duong_dan"]
