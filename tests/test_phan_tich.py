@@ -35,7 +35,7 @@ def test_khong_tinh_tang_truong_khi_thieu_nam_lien_truoc(df_mau: pd.DataFrame) -
 
 
 def test_chenh_lech_capex_theo_diem_phan_tram(df_mau: pd.DataFrame) -> None:
-    """Kiểm tra chênh lệch tỷ trọng CapEx bằng trung bình kỳ sau trừ kỳ trước, tính theo điểm phần trăm."""
+    """Đối chiếu chênh lệch tỷ trọng CapEx giữa hai kỳ theo điểm phần trăm."""
     bo = BoPhanTich()
     nam = bo.tinh_chi_so_nam(df_mau)
     dn = bo.tinh_thay_doi_doanh_nghiep(nam).set_index("symbol")
@@ -46,8 +46,8 @@ def test_chenh_lech_capex_theo_diem_phan_tram(df_mau: pd.DataFrame) -> None:
 
 
 def test_tong_hop_theo_nganh_va_giai_doan(df_mau: pd.DataFrame) -> None:
-    """Đối chiếu trung bình, trung vị và độ lệch chuẩn mẫu của tỷ trọng CapEx theo ngành và giai đoạn."""
-    bang = tong_hop(df_mau, ["nhom_nganh", "giai_doan"])
+    """Đối chiếu ba thống kê của tỷ trọng CapEx theo ngành và giai đoạn."""
+    bang = tong_hop(df=df_mau, theo=["nhom_nganh", "giai_doan"])
     assert len(bang) == 8
     nganh = df_mau.loc[df_mau["symbol"] == "NVDA", "nhom_nganh"].iloc[0]
     dong = bang.set_index(["nhom_nganh", "giai_doan"]).loc[(nganh, "2018-2022")]
@@ -58,9 +58,9 @@ def test_tong_hop_theo_nganh_va_giai_doan(df_mau: pd.DataFrame) -> None:
     assert dong["capex_pct_std"] == pytest.approx(abs(nam_2021 - nam_2022) / 2**0.5)
 
 
-def test_tra_loi_dem_ho_so_mot_lan_moi_doanh_nghiep(df_mau: pd.DataFrame) -> None:
+def test_tra_loi_cau_hoi_dem_ho_so_mot_lan_moi_doanh_nghiep(df_mau: pd.DataFrame) -> None:
     """Kiểm tra mỗi doanh nghiệp chỉ góp một lần vào tổng hồ sơ GenAI, thứ hạng và tương quan."""
-    kq = tra_loi_cau_hoi(df_mau)
+    kq = tra_loi_cau_hoi(df=df_mau)
     assert kq["tong_ho_so_genai_2023_2026"] == 23 + 7 + 10 + 2
     assert kq["dn_nhac_genai_nhieu_nhat"] == "NVDA"
     assert kq["dn_tang_capex_manh_nhat"] == "MSFT"
@@ -70,8 +70,8 @@ def test_tra_loi_dem_ho_so_mot_lan_moi_doanh_nghiep(df_mau: pd.DataFrame) -> Non
     assert kq["tuong_quan_spearman_rd"] == pytest.approx(-0.8)
 
 
-def test_thieu_rd_van_giu_doanh_nghiep_va_ho_so(df_mau: pd.DataFrame) -> None:
-    """Kiểm tra doanh nghiệp thiếu R&D vẫn được tính vào tổng hồ sơ GenAI và được loại khi tính tương quan R&D."""
+def test_tra_loi_cau_hoi_thieu_rd_van_dem_ho_so(df_mau: pd.DataFrame) -> None:
+    """Doanh nghiệp thiếu R&D vẫn góp hồ sơ vào tổng và được loại khi tính tương quan R&D."""
     df = df_mau[~((df_mau["symbol"] == "META") & (df_mau["chi_tieu"] == "rd"))]
     bo = BoPhanTich()
     dn = bo.tinh_thay_doi_doanh_nghiep(bo.tinh_chi_so_nam(df)).set_index("symbol")
@@ -83,19 +83,25 @@ def test_thieu_rd_van_giu_doanh_nghiep_va_ho_so(df_mau: pd.DataFrame) -> None:
     assert kq["tuong_quan_spearman_rd"] == pytest.approx(-1.0)
 
 
-def test_bang_rong(df_mau: pd.DataFrame) -> None:
+def test_tra_loi_cau_hoi_bang_rong(df_mau: pd.DataFrame) -> None:
     """Kiểm tra bảng sạch rỗng gây ra LoiDuLieuError."""
     with pytest.raises(LoiDuLieuError):
         tra_loi_cau_hoi(df_mau.iloc[:0])
 
 
-def test_thieu_cot_du_lieu_sach(df_mau: pd.DataFrame) -> None:
+def test_tra_loi_cau_hoi_thieu_cot_du_lieu_sach(df_mau: pd.DataFrame) -> None:
     """Kiểm tra ThieuCotError nêu rõ cột val bị thiếu trong bảng sạch."""
     with pytest.raises(ThieuCotError, match="val"):
         tra_loi_cau_hoi(df_mau.drop(columns="val"))
 
 
-def test_thieu_cot_nhom(df_mau: pd.DataFrame) -> None:
+def test_tong_hop_thieu_cot_nhom(df_mau: pd.DataFrame) -> None:
     """Kiểm tra ThieuCotError nêu rõ tên cột nhóm không tồn tại."""
     with pytest.raises(ThieuCotError, match="nganh_sai"):
         tong_hop(df_mau, ["nganh_sai"])
+
+
+def test_tong_hop_cot_toan_thieu(df_mau: pd.DataFrame) -> None:
+    """Báo lỗi khi toàn bộ chỉ tiêu thiếu giá trị."""
+    with pytest.raises(LoiDuLieuError, match="val"):
+        tong_hop(df_mau.assign(val=pd.NA), ["nhom_nganh"])

@@ -17,7 +17,16 @@ class BoVeBieuDo:
     def __init__(
         self, cau_hinh: CauHinh | None = None, ho_so: pd.DataFrame | None = None
     ) -> None:
-        """Đọc độ phân giải, giai đoạn và giới hạn năm từ cấu hình."""
+        """Chuẩn bị cấu hình và nguồn hồ sơ cho biểu đồ theo năm.
+
+        Tham số:
+            cau_hinh: Cấu hình dự án, mặc định đọc từ cau_hinh.yaml.
+            ho_so: Bảng EFTS theo cik và nam_nop. Khi thiếu bảng này, H3 chỉ
+                tính hồ sơ của các năm có dữ liệu tài chính tương ứng.
+
+        Ngoại lệ:
+            LoiCauHinhError: Khi cấu hình thiếu khóa bắt buộc.
+        """
         if cau_hinh is None:
             cau_hinh = CauHinh.tu_yaml("cau_hinh.yaml")
         self._ho_so = ho_so
@@ -28,7 +37,11 @@ class BoVeBieuDo:
         self._nam_cuoi = cau_hinh["nam_ket_thuc"]
 
     def __repr__(self) -> str:
-        """Trả về độ phân giải dùng khi lưu hình."""
+        """Mô tả độ phân giải dùng khi xuất ảnh.
+
+        Trả về:
+            Chuỗi biểu diễn bộ vẽ kèm số dpi.
+        """
         return f"BoVeBieuDo(dpi={self._dpi})"
 
     def _ve_dau_tu(self, nam: pd.DataFrame) -> Figure:
@@ -111,7 +124,20 @@ class BoVeBieuDo:
         return hinh
 
     def ve_tat_ca(self, df: pd.DataFrame, thu_muc_ra: Path) -> list[Path]:
-        """Kiểm tra bảng sạch, lưu bốn hình PNG và trả đường dẫn theo thứ tự h1–h4."""
+        """Vẽ và lưu bốn biểu đồ tài chính và hồ sơ GenAI.
+
+        Tham số:
+            df: Bảng sạch chứa các chỉ tiêu và nhóm ngành của doanh nghiệp.
+            thu_muc_ra: Thư mục đích, được tạo nếu chưa có.
+
+        Trả về:
+            Danh sách đường dẫn PNG theo thứ tự H1 đến H4.
+
+        Ngoại lệ:
+            ThieuCotError: Khi bảng sạch thiếu cột bắt buộc.
+            LoiDuLieuError: Khi bảng sạch rỗng hoặc có khóa hay chỉ tiêu không hợp lệ.
+            OSError: Khi không thể tạo thư mục hoặc ghi ảnh.
+        """
         nam = self._phan_tich.tinh_chi_so_nam(df)
         dn = self._phan_tich.tinh_thay_doi_doanh_nghiep(nam)
         bang_mau = ["#285891", "#c35423", "#008476", "#8255a7"]
@@ -134,20 +160,44 @@ class BoVeBieuDo:
             finally:
                 hinh.clear()
 
-        luu(self._ve_dau_tu(nam), "h1_capex_rd_theo_nganh.png", "Tỷ trọng đầu tư theo nhóm ngành GICS")
-        luu(self._ve_hieu_qua(dn), "h2_bien_loi_nhuan_tang_truong.png",
-            f"Thay đổi hiệu quả tài chính • {so_sanh}")
         luu(
-            self._ve_ho_so(nam, mau_nganh), "h3_ho_so_genai_theo_nam.png",
-            "Hồ sơ đề cập GenAI theo nhóm ngành GICS",
-            "Số hồ sơ tính đến thời điểm thu thập dữ liệu EFTS." if self._ho_so is not None
-            else ghi_chu,
+            self._ve_dau_tu(nam),
+            "h1_capex_rd_theo_nganh.png",
+            "Tỷ trọng đầu tư theo nhóm ngành GICS",
         )
-        luu(self._ve_tuong_quan(dn, mau_nganh), "h4_tuong_quan_genai_dau_tu.png",
-            f"Hồ sơ GenAI và thay đổi tỷ trọng CapEx • {so_sanh}")
+        luu(
+            self._ve_hieu_qua(dn),
+            "h2_bien_loi_nhuan_tang_truong.png",
+            f"Thay đổi hiệu quả tài chính • {so_sanh}",
+        )
+        luu(
+            self._ve_ho_so(nam, mau_nganh),
+            "h3_ho_so_genai_theo_nam.png",
+            "Hồ sơ đề cập GenAI theo nhóm ngành GICS",
+            "Số hồ sơ tính đến thời điểm thu thập dữ liệu EFTS."
+            if self._ho_so is not None else ghi_chu,
+        )
+        luu(
+            self._ve_tuong_quan(dn, mau_nganh),
+            "h4_tuong_quan_genai_dau_tu.png",
+            f"Hồ sơ GenAI và thay đổi tỷ trọng CapEx • {so_sanh}",
+        )
         return duong_dan
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
-    """Vẽ bốn biểu đồ từ bảng sạch theo cấu hình mặc định của dự án."""
+    """Vẽ bốn biểu đồ từ các kỳ tài chính có trong bảng sạch.
+
+    Tham số:
+        df: Bảng dữ liệu đã làm sạch, có số hồ sơ GenAI theo năm và theo doanh nghiệp.
+        thu_muc_ra: Thư mục lưu các ảnh PNG.
+
+    Trả về:
+        Danh sách bốn đường dẫn ảnh theo thứ tự H1 đến H4.
+
+    Ngoại lệ:
+        ThieuCotError: Khi bảng sạch thiếu cột bắt buộc.
+        LoiDuLieuError: Khi bảng rỗng hoặc có khóa hay chỉ tiêu không hợp lệ.
+        OSError: Khi không thể tạo thư mục hoặc ghi ảnh.
+    """
     return BoVeBieuDo().ve_tat_ca(df, Path(thu_muc_ra))
