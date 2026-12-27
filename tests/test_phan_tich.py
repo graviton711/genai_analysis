@@ -50,7 +50,9 @@ def test_tong_hop_theo_nganh_va_giai_doan(df_mau: pd.DataFrame) -> None:
     bang = tong_hop(df=df_mau, theo=["nhom_nganh", "giai_doan"])
     assert len(bang) == 8
     nganh = df_mau.loc[df_mau["symbol"] == "NVDA", "nhom_nganh"].iloc[0]
-    dong = bang.set_index(["nhom_nganh", "giai_doan"]).loc[(nganh, "2018-2022")]
+    dung_nganh = bang["nhom_nganh"] == nganh
+    dung_ky = bang["giai_doan"] == "2018-2022"
+    dong = bang[dung_nganh & dung_ky].iloc[0]
     nam_2021 = 1128 / 16675 * 100
     nam_2022 = 976 / 26914 * 100
     assert dong["capex_pct_mean"] == pytest.approx((nam_2021 + nam_2022) / 2)
@@ -72,9 +74,12 @@ def test_tra_loi_cau_hoi_dem_ho_so_mot_lan_moi_doanh_nghiep(df_mau: pd.DataFrame
 
 def test_tra_loi_cau_hoi_thieu_rd_van_dem_ho_so(df_mau: pd.DataFrame) -> None:
     """Doanh nghiệp thiếu R&D vẫn góp hồ sơ vào tổng và được loại khi tính tương quan R&D."""
-    df = df_mau[~((df_mau["symbol"] == "META") & (df_mau["chi_tieu"] == "rd"))]
+    la_meta = df_mau["symbol"] == "META"
+    la_rd = df_mau["chi_tieu"] == "rd"
+    df = df_mau[~(la_meta & la_rd)]
     bo = BoPhanTich()
-    dn = bo.tinh_thay_doi_doanh_nghiep(bo.tinh_chi_so_nam(df)).set_index("symbol")
+    nam = bo.tinh_chi_so_nam(df)
+    dn = bo.tinh_thay_doi_doanh_nghiep(nam).set_index("symbol")
     assert pd.isna(dn.loc["META", "delta_rd_pct"])
     kq = tra_loi_cau_hoi(df)
     assert kq["tong_ho_so_genai_2023_2026"] == 42

@@ -3,6 +3,7 @@
 from pathlib import Path
 from textwrap import fill
 
+import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
@@ -46,15 +47,28 @@ class BoVeBieuDo:
 
     def _ve_dau_tu(self, nam: pd.DataFrame) -> Figure:
         """So sánh tỷ trọng CapEx và R&D trung bình theo ngành và giai đoạn."""
-        bang = nam.groupby(["nhom_nganh", "giai_doan"])[["capex_pct", "rd_pct"]].mean()
         hinh = Figure(figsize=(12, 6), layout="constrained")
         truc = hinh.subplots(1, 2)
-        for ax, cot, ten in zip(truc, ["capex_pct", "rd_pct"], ["CapEx", "R&D"]):
-            ty_le = bang[cot].unstack().reindex(columns=self._giai_doan)
-            for ky, mau, lech in zip(self._giai_doan, ["#466692", "#008476"], [-0.2, 0.2]):
-                vi_tri = [i + lech for i in range(len(ty_le))]
-                ax.bar(vi_tri, ty_le[ky], width=0.38, color=mau, label=ky)
-            ax.set_xticks(range(len(ty_le)), [fill(nganh, 15) for nganh in ty_le.index], fontsize=9)
+        truoc, sau = self._giai_doan
+        danh_sach_cot = ["capex_pct", "rd_pct"]
+        ten_chi_so = ["CapEx", "R&D"]
+        for i in range(2):
+            ax = truc[i]
+            cot = danh_sach_cot[i]
+            ten = ten_chi_so[i]
+            ty_le = nam.pivot_table(
+                index="nhom_nganh", columns="giai_doan", values=cot, aggfunc="mean", dropna=False
+            )
+            ty_le = ty_le.reindex(columns=self._giai_doan)
+
+            # Mỗi ngành có hai cột nằm hai bên vị trí nhãn ngành.
+            vi_tri = np.arange(len(ty_le))
+            ax.bar(vi_tri - 0.2, ty_le[truoc], width=0.38, color="#466692", label=truoc)
+            ax.bar(vi_tri + 0.2, ty_le[sau], width=0.38, color="#008476", label=sau)
+            ten_nganh = []
+            for nganh in ty_le.index:
+                ten_nganh.append(fill(nganh, 15))
+            ax.set_xticks(vi_tri, ten_nganh, fontsize=9)
             ax.set_title(f"{ten} / Doanh thu")
             ax.set_ylabel("Tỷ trọng trung bình (%)")
             ax.set_xlabel("Nhóm ngành GICS")
@@ -68,9 +82,17 @@ class BoVeBieuDo:
             ("delta_bien_ln_pct", "Biên lợi nhuận ròng"),
             ("delta_tang_truong_dt_pct", "Tăng trưởng doanh thu"),
         ]
-        for ax, (cot, ten) in zip(hinh.subplots(1, 2), chi_so):
+        truc = hinh.subplots(1, 2)
+        for i in range(2):
+            ax = truc[i]
+            cot, ten = chi_so[i]
             bang = dn.dropna(subset=[cot]).sort_values(cot)
-            mau = ["#008476" if x >= 0 else "#bd502d" for x in bang[cot]]
+            mau = []
+            for gia_tri in bang[cot]:
+                if gia_tri >= 0:
+                    mau.append("#008476")
+                else:
+                    mau.append("#bd502d")
             ax.barh(range(len(bang)), bang[cot], color=mau)
             ax.set_yticks(range(len(bang)), bang["symbol"])
             ax.axvline(0, color="#263747", linewidth=0.8)
@@ -90,7 +112,10 @@ class BoVeBieuDo:
             doanh_nghiep = nam[["cik", "nhom_nganh"]].drop_duplicates()
             ho_so = self._ho_so.merge(doanh_nghiep, on="cik", how="inner", validate="many_to_one")
             nhan = f"Năm nộp hồ sơ SEC EFTS ({len(doanh_nghiep)} doanh nghiệp trong mẫu)"
-        bang = ho_so.groupby(["nam_nop", "nhom_nganh"])["so_ho_so_genai_nam"].sum().unstack()
+        # Mỗi dòng là một năm nộp, mỗi cột là một nhóm ngành.
+        bang = ho_so.pivot_table(
+            index="nam_nop", columns="nhom_nganh", values="so_ho_so_genai_nam", aggfunc="sum"
+        )
         bang = bang.reindex(index=cac_nam, columns=list(mau_nganh))
         if self._ho_so is not None:
             bang = bang.fillna(0)
@@ -123,6 +148,19 @@ class BoVeBieuDo:
         ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncols=2, fontsize=9)
         return hinh
 
+    def _luu_hinh(
+        self, thu_muc_ra: Path, hinh: Figure, ten: str, tieu_de: str, chu_thich: str
+    ) -> Path:
+        """Lưu hình độc lập với cửa sổ giao diện và giải phóng các trục sau khi ghi."""
+        tep = thu_muc_ra / ten
+        try:
+            hinh.suptitle(tieu_de, fontsize=16, fontweight="bold")
+            hinh.supxlabel(chu_thich, fontsize=10, color="#46556a")
+            hinh.savefig(tep, dpi=self._dpi)
+            return tep
+        finally:
+            hinh.clear()
+
     def ve_tat_ca(self, df: pd.DataFrame, thu_muc_ra: Path) -> list[Path]:
         """Vẽ và lưu bốn biểu đồ tài chính và hồ sơ GenAI.
 
@@ -141,48 +179,48 @@ class BoVeBieuDo:
         nam = self._phan_tich.tinh_chi_so_nam(df)
         dn = self._phan_tich.tinh_thay_doi_doanh_nghiep(nam)
         bang_mau = ["#285891", "#c35423", "#008476", "#8255a7"]
-        mau_nganh = dict(zip(sorted(nam["nhom_nganh"].unique()), bang_mau))
+        cac_nganh = sorted(nam["nhom_nganh"].unique())
+        mau_nganh = {}
+        for i, nganh in enumerate(cac_nganh):
+            mau_nganh[nganh] = bang_mau[i % len(bang_mau)]
         so_dn = nam.loc[nam["nam_tai_chinh"] == self._nam_cuoi, "cik"].nunique()
         ghi_chu = f"Năm {self._nam_cuoi} có dữ liệu tài chính của {so_dn}/{len(dn)} doanh nghiệp."
         truoc, sau = self._giai_doan
         so_sanh = f"{sau} so với {truoc}"
         thu_muc_ra.mkdir(parents=True, exist_ok=True)
-        duong_dan = []
 
-        def luu(hinh: Figure, ten: str, tieu_de: str, chu_thich: str = ghi_chu) -> None:
-            """Lưu hình độc lập với cửa sổ giao diện và giải phóng các trục sau khi ghi."""
-            tep = thu_muc_ra / ten
-            try:
-                hinh.suptitle(tieu_de, fontsize=16, fontweight="bold")
-                hinh.supxlabel(chu_thich, fontsize=10, color="#46556a")
-                hinh.savefig(tep, dpi=self._dpi)
-                duong_dan.append(tep)
-            finally:
-                hinh.clear()
-
-        luu(
+        h1 = self._luu_hinh(
+            thu_muc_ra,
             self._ve_dau_tu(nam),
             "h1_capex_rd_theo_nganh.png",
             "Tỷ trọng đầu tư theo nhóm ngành GICS",
+            ghi_chu,
         )
-        luu(
+        h2 = self._luu_hinh(
+            thu_muc_ra,
             self._ve_hieu_qua(dn),
             "h2_bien_loi_nhuan_tang_truong.png",
             f"Thay đổi hiệu quả tài chính • {so_sanh}",
+            ghi_chu,
         )
-        luu(
+        ghi_chu_ho_so = ghi_chu
+        if self._ho_so is not None:
+            ghi_chu_ho_so = "Số hồ sơ tính đến thời điểm thu thập dữ liệu EFTS."
+        h3 = self._luu_hinh(
+            thu_muc_ra,
             self._ve_ho_so(nam, mau_nganh),
             "h3_ho_so_genai_theo_nam.png",
             "Hồ sơ đề cập GenAI theo nhóm ngành GICS",
-            "Số hồ sơ tính đến thời điểm thu thập dữ liệu EFTS."
-            if self._ho_so is not None else ghi_chu,
+            ghi_chu_ho_so,
         )
-        luu(
+        h4 = self._luu_hinh(
+            thu_muc_ra,
             self._ve_tuong_quan(dn, mau_nganh),
             "h4_tuong_quan_genai_dau_tu.png",
             f"Hồ sơ GenAI và thay đổi tỷ trọng CapEx • {so_sanh}",
+            ghi_chu,
         )
-        return duong_dan
+        return [h1, h2, h3, h4]
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
