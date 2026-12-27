@@ -16,28 +16,31 @@ Tài liệu này mô tả cấu trúc dữ liệu trước và sau bước làm 
 
 ---
 
-## 2. Bảng dữ liệu hợp nhất thô (`cot_hop_nhat`)
-*Đầu ra của `BoHopNhatNguon.hop_nhat()` và là đầu vào của `BoLamSach.xu_ly()`.*
+## 2. Bảng dữ liệu hợp nhất thô (`cot_hop_nhat` — 17 cột)
 
-| Tên cột | Kiểu dữ liệu | Nguồn | Mô tả | Ví dụ |
-| :--- | :--- | :--- | :--- | :--- |
-| `cik` | `str` (10 ký tự) | SEC / S&P 500 | Mã định danh doanh nghiệp SEC đã đệm số `0` ở đầu | `0000789019` |
-| `symbol` | `str` | S&P 500 / tên tệp | Mã chứng khoán doanh nghiệp | `MSFT`, `NVDA` |
-| `ten_cong_ty` | `str` | S&P 500 | Tên đầy đủ của doanh nghiệp | `Microsoft Corp.` |
-| `gics_sector` | `str` | S&P 500 | Nhóm ngành cấp 1 theo chuẩn GICS | `Information Technology` |
-| `gics_sub_industry` | `str` | S&P 500 | Phân ngành chi tiết theo chuẩn GICS | `Systems Software` |
-| `nhom_nganh` | `str` | Ánh xạ cấu hình | Nhóm ngành phân tích ánh xạ từ `gics_sub_industry` | *(điền theo `cau_hinh.yaml`)* |
-| `tag` | `str` | SEC Facts | Tên thẻ XBRL gốc thuộc nhánh `us-gaap` | `Revenues` |
-| `unit` | `str` | SEC Facts | Đơn vị đo gốc (chưa chuẩn hóa chữ hoa/thường) | `USD`, `usd` |
-| `form` | `str` | SEC Facts | Loại hồ sơ nộp SEC | `10-K`, `10-Q` |
-| `fy` | `int` / `float` | SEC Facts | Năm tài chính ghi trên hồ sơ gốc | `2023` |
-| `fp` | `str` | SEC Facts | Kỳ báo cáo trên hồ sơ gốc | `FY`, `Q1` |
-| `start` | `str` (YYYY-MM-DD) | SEC Facts | Ngày bắt đầu kỳ kế toán (có thể thiếu hoặc sai định dạng) | `2022-07-01` |
-| `end` | `str` (YYYY-MM-DD) | SEC Facts | Ngày kết thúc kỳ kế toán (có thể chứa ngày lỗi như `2199-12-31`) | `2023-06-30` |
-| `filed` | `str` (YYYY-MM-DD) | SEC Facts | Ngày nộp hồ sơ lên SEC | `2023-07-27` |
-| `val` | `float` / `object` | SEC Facts | Giá trị chỉ tiêu tài chính gốc (có thể chứa chuỗi lỗi) | `245122.0` |
-| `so_ho_so_genai_nam` | `int` | SEC EFTS | Số hồ sơ nhắc GenAI của doanh nghiệp trong năm tương ứng | `3` |
-| `tong_ho_so_genai_23_26` | `int` | SEC EFTS | Tổng số hồ sơ nhắc GenAI giai đoạn 2023–2026 của doanh nghiệp | `12` |
+- **Tạo bởi:** `BoHopNhatNguon.hop_nhat()` (`src/sec_genai/nap.py`).
+- **Đầu vào cho:** `BoLamSach.xu_ly()` / `lam_sach()`.
+- **Mức độ chi tiết (Grain):** Mỗi dòng là một quan sát XBRL thô của một doanh nghiệp; chưa khử trùng, có thể chứa giá trị thiếu, sai kiểu, sai đơn vị hoặc kỳ báo cáo không phải năm tài chính (`10-Q`).
+
+| STT | Tên cột | Kiểu dữ liệu | Cho phép thiếu | Nguồn | Mô tả & ví dụ |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| 1 | `cik` | `str` (10 chữ số) | Không | SEC / S&P 500 | Mã định danh doanh nghiệp SEC đã đệm số `0` ở đầu (VD: `0000789019`). |
+| 2 | `symbol` | `str` | Không | S&P 500 / tên tệp | Mã chứng khoán doanh nghiệp; nếu không khớp S&P 500 sẽ lấy từ tên tệp (VD: `MSFT`, `NVDA`). |
+| 3 | `ten_cong_ty` | `str` | Có | S&P 500 | Tên đầy đủ của doanh nghiệp (VD: `Microsoft Corp.`). |
+| 4 | `gics_sector` | `str` | Có | S&P 500 | Nhóm ngành cấp 1 theo chuẩn GICS (VD: `Information Technology`). |
+| 5 | `gics_sub_industry` | `str` | Có | S&P 500 | Phân ngành chi tiết theo chuẩn GICS (VD: `Systems Software`). |
+| 6 | `nhom_nganh` | `str` | Có | `cau_hinh.yaml` | Nhóm ngành phân tích ánh xạ từ `gics_sub_industry` (xem Mục 4.2). |
+| 7 | `tag` | `str` | Không | SEC Facts | Tên thẻ XBRL gốc thuộc nhánh `us-gaap` (VD: `Revenues`). |
+| 8 | `unit` | `str` | Có | SEC Facts | Đơn vị đo gốc, chưa chuẩn hóa chữ hoa/thường hoặc khoảng trắng (VD: `USD`, `usd`). |
+| 9 | `form` | `str` | Có | SEC Facts | Loại hồ sơ nộp lên SEC (VD: `10-K`, `10-Q`). |
+| 10 | `fy` | `int` / `float` | Có | SEC Facts | Năm tài chính khai báo trên hồ sơ gốc. |
+| 11 | `fp` | `str` | Có | SEC Facts | Kỳ báo cáo khai báo trên hồ sơ gốc (VD: `FY`, `Q1`). |
+| 12 | `start` | `str` (`YYYY-MM-DD`) | Có | SEC Facts | Ngày bắt đầu kỳ kế toán; có thể thiếu hoặc sai định dạng. |
+| 13 | `end` | `str` (`YYYY-MM-DD`) | Có | SEC Facts | Ngày kết thúc kỳ kế toán; có thể chứa ngày lỗi ngoài `[2017, 2026]` (VD: `2199-12-31`). |
+| 14 | `filed` | `str` (`YYYY-MM-DD`) | Có | SEC Facts | Ngày nộp hồ sơ lên SEC. |
+| 15 | `val` | `object` / `float` | Có | SEC Facts | Giá trị chỉ tiêu gốc; có thể chứa chuỗi lỗi kiểu (VD: `"khong_hop_le"`). |
+| 16 | `so_ho_so_genai_nam` | `int` | Không (`>= 0`) | SEC EFTS | Số hồ sơ nhắc GenAI của doanh nghiệp trong năm ghép tương ứng (mặc định `0`). |
+| 17 | `tong_ho_so_genai_23_26` | `int` | Không (`>= 0`) | SEC EFTS | Tổng số hồ sơ nhắc GenAI giai đoạn 2023–2026 của doanh nghiệp (mặc định `0`). |
 
 ---
 
