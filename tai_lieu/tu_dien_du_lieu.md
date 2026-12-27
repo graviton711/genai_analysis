@@ -44,26 +44,26 @@ Tài liệu này mô tả cấu trúc dữ liệu trước và sau bước làm 
 
 ---
 
-## 3. Bảng dữ liệu sau làm sạch (`cot_sach`)
-*Đầu ra của `BoLamSach.xu_ly()` / `lam_sach(df)`.*
+## 3. Bảng dữ liệu sau làm sạch (`cot_sach` — 12 cột)
 
-| Tên cột | Kiểu dữ liệu | Miền giá trị / Quy ước | Mô tả |
-| :--- | :--- | :--- | :--- |
-| `cik` | `str` | 10 chữ số | Mã CIK định danh doanh nghiệp |
-| `symbol` | `str` | Chuỗi không rỗng | Mã chứng khoán |
-| `ten_cong_ty` | `str` | Chuỗi | Tên công ty |
-| `gics_sector` | `str` | Chuỗi | Ngành cấp 1 GICS |
-| `gics_sub_industry` | `str` | Chuỗi | Phân ngành GICS |
-| `nhom_nganh` | `str` | Theo `anh_xa_nhom_nganh` | Nhóm ngành phục vụ phân tích |
-| `chi_tieu` | `str` | `revenue`, `rd`, `capex`, `net_income` | Tên chỉ tiêu tài chính chuẩn hóa từ thẻ XBRL (`tag`) |
-| `nam_tai_chinh` | `int` | `2018..2026` | Năm tài chính xác định theo ngày giữa kỳ `start + (end - start) / 2` (hỗ trợ năm 53 tuần) |
-| `giai_doan` | `str` | `2018-2022`, `2023-2026` | Giai đoạn trước và trong làn sóng GenAI |
-| `unit` | `str` | `usd` | Đơn vị đã chuẩn hóa về chữ thường, bỏ khoảng trắng |
-| `val` | `float` | Số thực hợp lệ, không `NaN` | Giá trị chỉ tiêu tài chính đã ép kiểu số |
-| `so_ho_so_genai_nam` | `int` | `>= 0` | Số hồ sơ GenAI trong năm |
-| `tong_ho_so_genai_23_26` | `int` | `>= 0` | Tổng số hồ sơ GenAI giai đoạn 2023–2026 |
+- **Tạo bởi:** `BoLamSach.xu_ly()` / `lam_sach()` (`src/sec_genai/lam_sach.py`).
+- **Khóa chính (Grain):** Duy nhất theo bộ 3 cột **`(cik, chi_tieu, nam_tai_chinh)`**.
+- **Quy ước đơn vị:** Toàn bộ giá trị `val` trong bảng sạch đã được lọc giữ duy nhất đơn vị chuẩn `usd` (cột `unit` được lược bỏ sau bước lọc).
 
-*(Lưu ý: đối chiếu lại đúng danh sách và thứ tự cột theo khóa `cot_hop_nhat` và `cot_sach` trong `cau_hinh.yaml`.)*
+| STT | Tên cột | Kiểu dữ liệu | Cho phép thiếu | Miền giá trị / Quy ước | Mô tả |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| 1 | `cik` *(PK)* | `str` | Không | Đúng 10 chữ số | Mã định danh doanh nghiệp SEC. |
+| 2 | `symbol` | `str` | Không | Chuỗi không rỗng | Mã chứng khoán doanh nghiệp. |
+| 3 | `ten_cong_ty` | `str` | Có | Chuỗi | Tên đầy đủ của doanh nghiệp. |
+| 4 | `gics_sector` | `str` | Có | Chuỗi | Nhóm ngành cấp 1 GICS. |
+| 5 | `gics_sub_industry` | `str` | Có | Chuỗi | Phân ngành chi tiết GICS. |
+| 6 | `nhom_nganh` | `str` | Có | 4 nhóm ngành (Mục 4.2) | Nhóm ngành phân tích. |
+| 7 | `chi_tieu` *(PK)* | `str` | Không | `revenue`, `rd`, `capex`, `net_income` | Chỉ tiêu tài chính chuẩn hóa từ thẻ XBRL (`tag`). |
+| 8 | `nam_tai_chinh` *(PK)* | `int` | Không | `2018..2026` | Năm tài chính tính theo năm của ngày giữa kỳ `start + (end - start) / 2`. |
+| 9 | `val` | `float` | Không | Số thực hợp lệ (đơn vị `usd`) | Giá trị chỉ tiêu tài chính đã ép kiểu số. |
+| 10 | `so_ho_so_genai_nam` | `int` | Không | `>= 0` | Số hồ sơ GenAI trong năm tương ứng. |
+| 11 | `tong_ho_so_genai_23_26` | `int` | Không | `>= 0` | Tổng số hồ sơ GenAI giai đoạn 2023–2026. |
+| 12 | `giai_doan` | `str` | Không | `2018-2022`, `2023-2026` | Phân giai đoạn trước (`<= 2022`) và trong làn sóng GenAI (`>= 2023`). |
 
 ---
 
