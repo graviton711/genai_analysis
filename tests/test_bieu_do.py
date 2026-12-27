@@ -59,9 +59,17 @@ def test_ve_bieu_do_ho_so_khi_thieu_nam_tai_chinh(df_mau: pd.DataFrame) -> None:
     })
     mau = dict.fromkeys(nam["nhom_nganh"].unique(), "blue")
     hinh = BoVeBieuDo(ho_so=ho_so)._ve_ho_so(nam, mau)
-    duong = {
-        line.get_label(): dict(zip(*line.get_data())) for line in hinh.axes[0].lines
-    }
-    assert duong[nganh][2024] == 12
-    assert duong[nganh][2025] == 6
-    assert sum(sum(d.values()) for d in duong.values()) == 18
+    # Đọc số hồ sơ trực tiếp từ các điểm trên biểu đồ H3.
+    tong = 0
+    theo_nam = {}
+    for duong in hinh.axes[0].lines:
+        so_ho_so = duong.get_ydata()
+        tong += sum(so_ho_so)
+        if duong.get_label() == nganh:
+            cac_nam = duong.get_xdata()
+            for i in range(len(cac_nam)):
+                theo_nam[cac_nam[i]] = so_ho_so[i]
+
+    assert theo_nam[2024] == 12
+    assert theo_nam[2025] == 6
+    assert tong == 18
