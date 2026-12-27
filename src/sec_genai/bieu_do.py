@@ -14,10 +14,13 @@ from .phan_tich import BoPhanTich
 class BoVeBieuDo:
     """Xuất biểu đồ PNG theo cấu hình của dự án."""
 
-    def __init__(self, cau_hinh: CauHinh | None = None) -> None:
+    def __init__(
+        self, cau_hinh: CauHinh | None = None, ho_so: pd.DataFrame | None = None
+    ) -> None:
         """Đọc độ phân giải, giai đoạn và giới hạn năm từ cấu hình."""
         if cau_hinh is None:
             cau_hinh = CauHinh.tu_yaml("cau_hinh.yaml")
+        self._ho_so = ho_so
         self._phan_tich = BoPhanTich(cau_hinh)
         self._dpi = max(150, cau_hinh["dpi_bieu_do"])
         self._giai_doan = cau_hinh["giai_doan"]
@@ -64,16 +67,26 @@ class BoVeBieuDo:
         return hinh
 
     def _ve_ho_so(self, nam: pd.DataFrame, mau_nganh: dict[str, str]) -> Figure:
-        """Cộng số hồ sơ mỗi doanh nghiệp một lần trong từng năm có dữ liệu."""
-        bang = nam.groupby(["nam_tai_chinh", "nhom_nganh"])["so_ho_so_genai_nam"].sum().unstack()
+        """Đếm hồ sơ theo năm nộp, gắn ngành một lần cho mỗi CIK trong mẫu."""
         cac_nam = range(self._nam_dau, self._nam_cuoi + 1)
-        bang = bang.reindex(cac_nam)
+        if self._ho_so is None:
+            # Bảng sạch chỉ chứa các năm có kỳ tài chính tương ứng.
+            ho_so = nam.rename(columns={"nam_tai_chinh": "nam_nop"})
+            nhan = "Năm nộp hồ sơ có dữ liệu tài chính tương ứng"
+        else:
+            doanh_nghiep = nam[["cik", "nhom_nganh"]].drop_duplicates()
+            ho_so = self._ho_so.merge(doanh_nghiep, on="cik", how="inner", validate="many_to_one")
+            nhan = f"Năm nộp hồ sơ SEC EFTS ({len(doanh_nghiep)} doanh nghiệp trong mẫu)"
+        bang = ho_so.groupby(["nam_nop", "nhom_nganh"])["so_ho_so_genai_nam"].sum().unstack()
+        bang = bang.reindex(index=cac_nam, columns=list(mau_nganh))
+        if self._ho_so is not None:
+            bang = bang.fillna(0)
         hinh = Figure(figsize=(11, 6), layout="constrained")
         ax = hinh.subplots()
         for nganh, mau in mau_nganh.items():
             ax.plot(bang.index, bang[nganh], marker="o", color=mau, label=nganh)
         ax.set_xticks(cac_nam)
-        ax.set_xlabel("Năm nộp hồ sơ có dữ liệu tài chính tương ứng")
+        ax.set_xlabel(nhan)
         ax.set_ylabel("Số hồ sơ đề cập GenAI")
         ax.yaxis.set_major_locator(MaxNLocator(integer=True))
         ax.set_ylim(bottom=0)
@@ -110,12 +123,12 @@ class BoVeBieuDo:
         thu_muc_ra.mkdir(parents=True, exist_ok=True)
         duong_dan = []
 
-        def luu(hinh: Figure, ten: str, tieu_de: str) -> None:
+        def luu(hinh: Figure, ten: str, tieu_de: str, chu_thich: str = ghi_chu) -> None:
             """Lưu hình độc lập với cửa sổ giao diện và giải phóng các trục sau khi ghi."""
             tep = thu_muc_ra / ten
             try:
                 hinh.suptitle(tieu_de, fontsize=16, fontweight="bold")
-                hinh.supxlabel(ghi_chu, fontsize=10, color="#46556a")
+                hinh.supxlabel(chu_thich, fontsize=10, color="#46556a")
                 hinh.savefig(tep, dpi=self._dpi)
                 duong_dan.append(tep)
             finally:
@@ -124,8 +137,12 @@ class BoVeBieuDo:
         luu(self._ve_dau_tu(nam), "h1_capex_rd_theo_nganh.png", "Tỷ trọng đầu tư theo nhóm ngành GICS")
         luu(self._ve_hieu_qua(dn), "h2_bien_loi_nhuan_tang_truong.png",
             f"Thay đổi hiệu quả tài chính • {so_sanh}")
-        luu(self._ve_ho_so(nam, mau_nganh), "h3_ho_so_genai_theo_nam.png",
-            "Hồ sơ đề cập GenAI theo nhóm ngành GICS")
+        luu(
+            self._ve_ho_so(nam, mau_nganh), "h3_ho_so_genai_theo_nam.png",
+            "Hồ sơ đề cập GenAI theo nhóm ngành GICS",
+            "Số hồ sơ tính đến thời điểm thu thập dữ liệu EFTS." if self._ho_so is not None
+            else ghi_chu,
+        )
         luu(self._ve_tuong_quan(dn, mau_nganh), "h4_tuong_quan_genai_dau_tu.png",
             f"Hồ sơ GenAI và thay đổi tỷ trọng CapEx • {so_sanh}")
         return duong_dan
