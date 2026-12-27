@@ -99,3 +99,14 @@ Hàm `BoLamSach.xu_ly()` chạy tuần tự 5 bước trên bản sao `df.copy()
 3. **Chuẩn hóa danh mục & ánh xạ chỉ tiêu:** Chuẩn hóa `unit` bằng `strip().lower()`, lọc giữ `usd`; bỏ khoảng trắng ở `tag`, ánh xạ về 4 chỉ tiêu chuẩn kèm thứ hạng ưu tiên và loại thẻ không hợp lệ.
 4. **Lọc kỳ báo cáo & gán thời gian:** Loại dòng thiếu `start`/`end`/`val`, lọc `form == "10-K"`, giữ kỳ dài `330..385` ngày (bao phủ **năm tài chính 53 tuần**, VD: JNJ `2019-12-30` → `2021-01-03` dài `370` ngày được gán `nam_tai_chinh = 2020`). Lọc `nam_tai_chinh` trong `[2018, 2026]` và gán `giai_doan` theo mốc `[2022, 2023]`.
 5. **Khử trùng bản ghi:** Sắp xếp theo `(cik, chi_tieu, nam_tai_chinh)` tăng dần, ưu tiên `filed` sớm nhất (`NaT` xếp cuối), sau đó ưu tiên `tag` có thứ hạng cao nhất trong `anh_xa_tag`, giữ lại bản ghi đầu tiên.
+
+### Chỉ số thống kê trả về bởi `BoLamSach.bao_cao_gan_nhat` & `thong_ke_lam_sach(truoc, sau)`
+
+| Khóa thống kê (`int`) | Nhóm khuyết tật XBRL | Thời điểm & cách đếm | Kết quả trên `mau_hop_nhat_tho.csv` |
+| :--- | :--- | :--- | :---: |
+| `gia_tri_thieu` | Giá trị thiếu (`NA`/`NaN`) | Đếm trên bảng đầu vào số dòng thiếu ít nhất 1 trong 3 cột `start`, `end`, `val`. | `2` |
+| `kieu_sai` | Sai kiểu dữ liệu & ngày lỗi | Đếm ở Bước 2 số dòng có `val` hoặc `start`/`end`/`filed` khác rỗng nhưng ép kiểu lỗi, hoặc `start`/`end` ngoài `[2017, 2026]`. | `2` |
+| `danh_muc_chuan_hoa` | Đơn vị chưa chuẩn hóa | Đếm ở Bước 3 số dòng có `unit` gốc khác với dạng chuẩn `strip().lower()`. | `18` |
+| `ban_ghi_trung` | Bản ghi trùng lặp theo kỳ | Đếm ở Bước 5 số dòng bị loại khi khử trùng theo `(cik, chi_tieu, nam_tai_chinh)`. | `2` |
+
+*Kiểm chứng trên `tests/du_lieu_mau/mau_hop_nhat_tho.csv`: bảng sạch trả về đúng `12` dòng × `12` cột, giữ năm 53 tuần của `JNJ` (`2020`, `2018-2022`), loại các dòng sai kiểu/ngày lỗi của `ORCL`, và khử trùng đúng theo `filed` sớm nhất (`NVDA 2023` = `60000`) cũng như độ ưu tiên `tag` (`MSFT 2023` = `245122`).*
