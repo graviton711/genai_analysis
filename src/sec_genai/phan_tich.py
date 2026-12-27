@@ -161,6 +161,38 @@ class BoPhanTich:
         bang.columns = ten_cot
         return bang.reset_index()
 
+    def _thong_ke_ho_so_nganh(self, dn: pd.DataFrame) -> dict[str, object]:
+        """So sánh số hồ sơ bình quân mỗi doanh nghiệp giữa các nhóm ngành."""
+        theo_nganh = {}
+        nhom_ho_so = dn.groupby("nhom_nganh")["tong_ho_so_genai_23_26"]
+        binh_quan = nhom_ho_so.mean().dropna()
+        for nganh, ho_so in nhom_ho_so:
+            ho_so = ho_so.dropna()
+            trung_binh = None
+            if not ho_so.empty:
+                trung_binh = float(binh_quan[nganh])
+            theo_nganh[nganh] = {
+                "so_dn_co_du_lieu": len(ho_so),
+                "tong_ho_so": int(ho_so.sum()),
+                "ho_so_trung_binh_moi_dn": trung_binh,
+            }
+
+        cao_nhat = None
+        thap_nhat = None
+        ty_so = None
+        if not binh_quan.empty:
+            cao_nhat = binh_quan.idxmax()
+            thap_nhat = binh_quan.idxmin()
+            if len(binh_quan) >= 2 and binh_quan.min() > 0:
+                ty_so = float(binh_quan.max() / binh_quan.min())
+
+        return {
+            "theo_nganh": theo_nganh,
+            "nganh_cao_nhat": cao_nhat,
+            "nganh_thap_nhat": thap_nhat,
+            "ty_so_cao_nhat_tren_thap_nhat": ty_so,
+        }
+
     def tra_loi(self, df: pd.DataFrame) -> dict[str, object]:
         """Đối chiếu thay đổi chỉ số tài chính với số hồ sơ đề cập GenAI.
 
@@ -169,6 +201,8 @@ class BoPhanTich:
 
         Trả về:
             Từ điển số liệu theo doanh nghiệp, ngành và các hệ số tương quan.
+            Chọn doanh nghiệp theo độ lớn thay đổi, giữ dấu theo điểm phần trăm.
+            Tỷ số hồ sơ dùng trung bình mỗi doanh nghiệp, nhận None nếu mẫu số bằng 0.
             Mỗi hệ số dùng các cặp có đủ dữ liệu và nhận None nếu không xác định.
 
         Ngoại lệ:
@@ -194,17 +228,32 @@ class BoPhanTich:
             vi_tri = ho_so.idxmax()
             ket_qua["dn_nhac_genai_nhieu_nhat"] = dn.loc[vi_tri, "symbol"]
 
+        # Xét cả tăng và giảm. Giữ dấu ban đầu để biết chiều thay đổi.
+        thay_doi_manh_nhat = {}
         for ten in ("capex", "rd", "bien_ln"):
-            trung_binh = dn[f"delta_{ten}_pct"].mean()
+            thay_doi = dn[f"delta_{ten}_pct"].dropna()
+            thay_doi_manh_nhat[ten] = None
+            if not thay_doi.empty:
+                vi_tri = thay_doi.abs().idxmax()
+                thay_doi_manh_nhat[ten] = {
+                    "symbol": dn.loc[vi_tri, "symbol"],
+                    "thay_doi_dpt": float(thay_doi.loc[vi_tri]),
+                }
+
+            trung_binh = thay_doi.mean()
             if pd.isna(trung_binh):
                 ket_qua[f"delta_{ten}_tb_dpt"] = None
             else:
                 ket_qua[f"delta_{ten}_tb_dpt"] = float(trung_binh)
 
+        ket_qua["dn_thay_doi_manh_nhat"] = thay_doi_manh_nhat
+        ket_qua["ho_so_genai_theo_nganh"] = self._thong_ke_ho_so_nganh(dn)
+
         for ten in ("capex", "rd"):
             # Lọc theo cặp trước khi xếp hạng để loại đúng doanh nghiệp thiếu chỉ số.
             cot_thay_doi = f"delta_{ten}_pct"
             cap = dn[["tong_ho_so_genai_23_26", cot_thay_doi]].dropna()
+            ket_qua[f"so_dn_tuong_quan_{ten}"] = len(cap)
             x = cap["tong_ho_so_genai_23_26"]
             y = cap[cot_thay_doi]
             pearson = None

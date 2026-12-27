@@ -84,6 +84,8 @@ def test_tra_loi_cau_hoi_thieu_rd_van_dem_ho_so(df_mau: pd.DataFrame) -> None:
     kq = tra_loi_cau_hoi(df)
     assert kq["tong_ho_so_genai_2023_2026"] == 42
     assert kq["delta_rd_tb_dpt"] == pytest.approx(dn["delta_rd_pct"].mean())
+    assert kq["so_dn_tuong_quan_capex"] == 4
+    assert kq["so_dn_tuong_quan_rd"] == 3
     # JNJ, MSFT, NVDA có số hồ sơ tăng dần và chênh lệch R&D giảm dần.
     assert kq["tuong_quan_spearman_rd"] == pytest.approx(-1.0)
 
@@ -110,3 +112,46 @@ def test_tong_hop_cot_toan_thieu(df_mau: pd.DataFrame) -> None:
     """Báo lỗi khi toàn bộ chỉ tiêu thiếu giá trị."""
     with pytest.raises(LoiDuLieuError, match="val"):
         tong_hop(df_mau.assign(val=pd.NA), ["nhom_nganh"])
+
+
+def test_tra_loi_cau_hoi_thay_doi_manh_nhat(df_mau: pd.DataFrame) -> None:
+    """Mức giảm lớn hơn mức tăng phải được chọn và giữ dấu âm."""
+    # Mỗi chỉ tiêu giảm từ 90% xuống 0% ở NVDA, tăng từ 0% lên 10% ở các mã khác.
+    df = df_mau.copy()
+    df["val"] = 0.0
+    df.loc[df["chi_tieu"] == "revenue", "val"] = 100.0
+    la_nvda = df["symbol"] == "NVDA"
+    ky_truoc = df["giai_doan"] == "2018-2022"
+    for cot in ["capex", "rd", "net_income"]:
+        la_chi_tieu = df["chi_tieu"] == cot
+        df.loc[la_chi_tieu & la_nvda & ky_truoc, "val"] = 90.0
+        df.loc[la_chi_tieu & ~la_nvda & ~ky_truoc, "val"] = 10.0
+
+    kq = tra_loi_cau_hoi(df)
+    for ten in ["capex", "rd", "bien_ln"]:
+        manh_nhat = kq["dn_thay_doi_manh_nhat"][ten]
+        assert manh_nhat["symbol"] == "NVDA"
+        assert manh_nhat["thay_doi_dpt"] == pytest.approx(-90)
+
+
+def test_tra_loi_cau_hoi_ho_so_binh_quan_theo_nganh(df_mau: pd.DataFrame) -> None:
+    """Hai nhóm khác số doanh nghiệp để phân biệt tỷ số trung bình với tỷ số tổng."""
+    df = df_mau.copy()
+    df["nhom_nganh"] = "A"
+    df.loc[df["symbol"] == "META", "nhom_nganh"] = "B"
+    kq = tra_loi_cau_hoi(df)
+    so_lieu = kq["ho_so_genai_theo_nganh"]
+    assert so_lieu["theo_nganh"]["A"]["so_dn_co_du_lieu"] == 3
+    assert so_lieu["theo_nganh"]["A"]["tong_ho_so"] == 32
+    assert so_lieu["theo_nganh"]["A"]["ho_so_trung_binh_moi_dn"] == pytest.approx(32 / 3)
+    assert so_lieu["nganh_cao_nhat"] == "A"
+    assert so_lieu["nganh_thap_nhat"] == "B"
+    assert so_lieu["ty_so_cao_nhat_tren_thap_nhat"] == pytest.approx((32 / 3) / 10)
+
+
+def test_tra_loi_cau_hoi_nganh_khong_co_ho_so(df_mau: pd.DataFrame) -> None:
+    """Tỷ số không xác định nếu nhóm thấp nhất có trung bình bằng 0."""
+    df = df_mau.copy()
+    df.loc[df["symbol"] == "META", "tong_ho_so_genai_23_26"] = 0
+    kq = tra_loi_cau_hoi(df)
+    assert kq["ho_so_genai_theo_nganh"]["ty_so_cao_nhat_tren_thap_nhat"] is None
