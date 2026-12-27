@@ -67,12 +67,24 @@ Tài liệu này mô tả cấu trúc dữ liệu trước và sau bước làm 
 
 ---
 
-## 4. Quy tắc làm sạch 4 nhóm khuyết tật XBRL & chỉ số thống kê
-Hàm `thong_ke_lam_sach(truoc, sau)` và thuộc tính `BoLamSach.bao_cao_gan_nhat` trả về từ điển gồm đúng 4 khóa số nguyên (`int`):
+## 4. Bảng ánh xạ chuẩn hóa (`cau_hinh.yaml`)
 
-| Khóa thống kê | Nhóm khuyết tật XBRL | Cách phát hiện và xử lý trong `BoLamSach.xu_ly` |
-| :--- | :--- | :--- |
-| `gia_tri_thieu` | Giá trị thiếu (`NaN`/`NA`) | Đếm số dòng bị thiếu ở ít nhất một trong 3 cột `start`, `end`, `val` ở bảng đầu vào; loại bỏ các dòng thiếu ở bước lọc kỳ. |
-| `kieu_sai` | Sai kiểu dữ liệu & ngày lỗi | Ép kiểu `val` sang số và `start`, `end`, `filed` sang `datetime` (`errors="coerce"`). Đếm các dòng có giá trị gốc khác rỗng nhưng ép kiểu lỗi, hoặc ngày `start`/`end` nằm ngoài `[2017, 2026]` (ví dụ `2199-12-31`), sau đó loại bỏ dòng ngày lỗi. |
-| `danh_muc_chuan_hoa` | Danh mục/đơn vị chưa chuẩn | Đếm số dòng có `unit` khác dạng chuẩn hóa (`strip().lower()`). Chuyển `unit` về chữ thường, lọc giữ đơn vị hợp lệ (`usd`) và ánh xạ `tag` XBRL về 4 chỉ tiêu chuẩn (`revenue`, `rd`, `capex`, `net_income`). |
-| `ban_ghi_trung` | Bản ghi trùng lặp theo kỳ | Sau khi lọc `form == "10-K"`, độ dài kỳ `330–385` ngày và gán `nam_tai_chinh`, sắp xếp theo `(cik, chi_tieu, nam_tai_chinh)` với ngày `filed` sớm nhất trước, rồi đến thứ tự ưu tiên `tag` trong `anh_xa_tag` (tag đứng trước thắng), giữ bản ghi đầu tiên và đếm số dòng bị loại. |
+### 4.1. Ánh xạ thẻ XBRL sang chỉ tiêu (`anh_xa_tag`)
+Thứ tự liệt kê từ trên xuống là **thứ tự ưu tiên giảm dần** dùng ở bước khử trùng:
+
+| Chỉ tiêu chuẩn (`chi_tieu`) | Danh sách thẻ XBRL `us-gaap` (theo thứ tự ưu tiên) |
+| :--- | :--- |
+| `revenue` | 1. `Revenues`<br>2. `RevenueFromContractWithCustomerExcludingAssessedTax`<br>3. `SalesRevenueNet`<br>4. `RevenueFromContractWithCustomerIncludingAssessedTax`<br>5. `SalesRevenueGoodsNet`<br>6. `SalesRevenueServicesNet` |
+| `rd` | 1. `ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost`<br>2. `ResearchAndDevelopmentExpense`<br>3. `ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost` |
+| `capex` | 1. `PaymentsToAcquirePropertyPlantAndEquipment`<br>2. `PaymentsToAcquireProductiveAssets`<br>3. `PaymentsToAcquireOtherProductiveAssets` |
+| `net_income` | 1. `NetIncomeLoss`<br>2. `ProfitLoss`<br>3. `NetIncomeLossAvailableToCommonStockholdersBasic` |
+
+### 4.2. Ánh xạ phân ngành GICS sang nhóm ngành (`anh_xa_nhom_nganh`)
+
+| Nhóm ngành (`nhom_nganh`) | Các phân ngành `gics_sub_industry` thuộc nhóm |
+| :--- | :--- |
+| **Bán dẫn & Thiết bị** | `Semiconductors`, `Semiconductor Materials & Equipment` |
+| **Phần mềm & Dịch vụ IT** | `Systems Software`, `Application Software`, `IT Consulting & Other Services` |
+| **Nền tảng số & Phần cứng** | `Technology Hardware, Storage & Peripherals`, `Communications Equipment`, `Interactive Media & Services`, `Broadline Retail`, `Interactive Home Entertainment`, `Movies & Entertainment` |
+| **Y tế & Công nghiệp (Đối chứng)** | `Pharmaceuticals`, `Health Care Equipment`, `Biotechnology`, `Construction Machinery & Heavy Transportation Equipment`, `Agricultural & Farm Machinery`, `Industrial Conglomerates` |
+
