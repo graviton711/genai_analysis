@@ -5,6 +5,8 @@ import pytest
 from PIL import Image
 
 from sec_genai import ve_bieu_do
+from sec_genai.bieu_do import BoVeBieuDo
+from sec_genai.phan_tich import BoPhanTich
 from sec_genai.lop_co_so import LoiDuLieuError, ThieuCotError
 
 DUONG_DAN_MAU = Path(__file__).resolve().parent / "du_lieu_mau" / "mau_du_lieu_sach.csv"
@@ -44,3 +46,22 @@ def test_thieu_cot(df_mau: pd.DataFrame, tmp_path: Path) -> None:
     """Kiểm tra lỗi thiếu cột số hồ sơ theo năm."""
     with pytest.raises(ThieuCotError, match="so_ho_so_genai_nam"):
         ve_bieu_do(df_mau.drop(columns="so_ho_so_genai_nam"), tmp_path)
+
+
+def test_ve_bieu_do_ho_so_khi_thieu_nam_tai_chinh(df_mau: pd.DataFrame) -> None:
+    """Đếm cả hồ sơ năm thiếu tài chính, loại CIK ngoài mẫu và tránh nhân theo số kỳ."""
+    nam = BoPhanTich().tinh_chi_so_nam(df_mau)
+    nganh = nam.loc[nam["symbol"] == "NVDA", "nhom_nganh"].iloc[0]
+    ho_so = pd.DataFrame({
+        "cik": ["0001045810", "0001045810", "0000000000"],
+        "nam_nop": [2024, 2025, 2025],
+        "so_ho_so_genai_nam": [12, 6, 99],
+    })
+    mau = dict.fromkeys(nam["nhom_nganh"].unique(), "blue")
+    hinh = BoVeBieuDo(ho_so=ho_so)._ve_ho_so(nam, mau)
+    duong = {
+        line.get_label(): dict(zip(*line.get_data())) for line in hinh.axes[0].lines
+    }
+    assert duong[nganh][2024] == 12
+    assert duong[nganh][2025] == 6
+    assert sum(sum(d.values()) for d in duong.values()) == 18
