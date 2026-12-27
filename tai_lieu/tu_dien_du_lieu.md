@@ -88,3 +88,14 @@ Thứ tự liệt kê từ trên xuống là **thứ tự ưu tiên giảm dần
 | **Nền tảng số & Phần cứng** | `Technology Hardware, Storage & Peripherals`, `Communications Equipment`, `Interactive Media & Services`, `Broadline Retail`, `Interactive Home Entertainment`, `Movies & Entertainment` |
 | **Y tế & Công nghiệp (Đối chứng)** | `Pharmaceuticals`, `Health Care Equipment`, `Biotechnology`, `Construction Machinery & Heavy Transportation Equipment`, `Agricultural & Farm Machinery`, `Industrial Conglomerates` |
 
+---
+
+## 5. Quy trình 5 bước làm sạch & thống kê 4 nhóm khuyết tật XBRL
+
+Hàm `BoLamSach.xu_ly()` chạy tuần tự 5 bước trên bản sao `df.copy()` (không làm thay đổi bảng gốc):
+
+1. **Kiểm tra đầu vào:** Báo `LoiDuLieuError` nếu bảng rỗng hoặc cột `val` toàn giá trị thiếu; báo `ThieuCotError` nếu thiếu cột bất kỳ trong `cot_hop_nhat`.
+2. **Ép kiểu & lọc ngày lỗi:** Ép `val` sang số và `start`, `end`, `filed` sang ngày (`errors="coerce"`); loại bỏ dòng có năm của `start` hoặc `end` ngoài khoảng `[2017, 2026]` (như `2199-12-31`).
+3. **Chuẩn hóa danh mục & ánh xạ chỉ tiêu:** Chuẩn hóa `unit` bằng `strip().lower()`, lọc giữ `usd`; bỏ khoảng trắng ở `tag`, ánh xạ về 4 chỉ tiêu chuẩn kèm thứ hạng ưu tiên và loại thẻ không hợp lệ.
+4. **Lọc kỳ báo cáo & gán thời gian:** Loại dòng thiếu `start`/`end`/`val`, lọc `form == "10-K"`, giữ kỳ dài `330..385` ngày (bao phủ **năm tài chính 53 tuần**, VD: JNJ `2019-12-30` → `2021-01-03` dài `370` ngày được gán `nam_tai_chinh = 2020`). Lọc `nam_tai_chinh` trong `[2018, 2026]` và gán `giai_doan` theo mốc `[2022, 2023]`.
+5. **Khử trùng bản ghi:** Sắp xếp theo `(cik, chi_tieu, nam_tai_chinh)` tăng dần, ưu tiên `filed` sớm nhất (`NaT` xếp cuối), sau đó ưu tiên `tag` có thứ hạng cao nhất trong `anh_xa_tag`, giữ lại bản ghi đầu tiên.
