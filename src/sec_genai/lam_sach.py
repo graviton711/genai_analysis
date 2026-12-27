@@ -257,11 +257,16 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
 
     Tham so:
         truoc: DataFrame du lieu hop nhat tho truoc khi lam sach.
-        sau: DataFrame du lieu sau khi lam sach.
+        sau: Bang ket qua tuong ung. Cac chi so duoc tinh lai tu truoc de
+            dem ca nhung dong bi loai trong qua trinh lam sach.
 
     Tra ve:
         Tu dien 4 khoa int: gia_tri_thieu, ban_ghi_trung,
         kieu_sai, danh_muc_chuan_hoa.
+
+    Ngoai le:
+        LoiDuLieuError: khi bang truoc rong hoac cot val toan gia tri thieu.
+        ThieuCotError: khi bang truoc thieu cot bat buoc.
     """
     _ = sau
     cau_hinh = CauHinh.tu_yaml(DUONG_DAN_CAU_HINH)
