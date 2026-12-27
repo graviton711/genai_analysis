@@ -2,15 +2,15 @@
 
 ## 1. Bảng phân công
 
-*(Cập nhật ngày 28/12/2026: cột số commit khớp `git shortlog -sn --all` (57 commit, đã tính cả commit cập nhật `PHAN_CONG.md`, mã nguồn báo cáo LaTeX và chú giải Hình 2 này); mỗi thành viên đều đạt ≥ 10 commit.)*
+*(Cập nhật ngày 28/12/2026: cột số commit khớp `git shortlog -sn --all` (58 commit, đã tính cả commit cập nhật `PHAN_CONG.md`, mã nguồn báo cáo LaTeX và chú giải Hình 2 này); mỗi thành viên đều đạt ≥ 10 commit.)*
 
 | MSSV | Họ tên | Các mô-đun và lớp phụ trách | Số commit |
 | --- | --- | --- | --- |
-| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py`, `tests/test_chay.py`, `pyproject.toml`, `tai_lieu/bao_cao_latex/` (mã nguồn báo cáo) | 24 |
+| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py`, `tests/test_chay.py`, `pyproject.toml`, `tai_lieu/bao_cao_latex/` (mã nguồn báo cáo) | 25 |
 | 25280021 | Trần Đăng Khoa | `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md` | 10 |
 | 25280097 | Vũ Tuấn Đạt | `phan_tich.py` (`BoPhanTich`, `tong_hop`, `tra_loi_cau_hoi`), `bieu_do.py` (`BoVeBieuDo`, `ve_bieu_do`), `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb` | 23 |
 
-> Cột số commit đếm bằng `git shortlog -sn --all` = 57 commit trên `main` (đã tính cả commit cập nhật `PHAN_CONG.md`, mã nguồn báo cáo LaTeX và chú giải Hình 2 này). Ánh xạ danh tính: `graviton711` 22 + `Shan` 2 (2 merge commit `65fd375`, `ce1b2ea`) → Sơn 24; `Vu Tuan Dat` 2 + `chokople` 21 (cùng email `datvubsn@gmail.com`) → Đạt 23; `TKhoa1979` 10 → Khoa 10. Cả 3 thành viên đều đạt mốc tối thiểu 10 commit.
+> Cột số commit đếm bằng `git shortlog -sn --all` = 58 commit trên `main` (đã tính cả commit cập nhật `PHAN_CONG.md`, mã nguồn báo cáo LaTeX và chú giải Hình 2 này). Ánh xạ danh tính: `graviton711` 23 + `Shan` 2 (2 merge commit `65fd375`, `ce1b2ea`) → Sơn 25; `Vu Tuan Dat` 2 + `chokople` 21 (cùng email `datvubsn@gmail.com`) → Đạt 23; `TKhoa1979` 10 → Khoa 10. Cả 3 thành viên đều đạt mốc tối thiểu 10 commit.
 
 ## 2. Luồng xử lý toàn hệ thống
 

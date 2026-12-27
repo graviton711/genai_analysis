@@ -34,7 +34,9 @@ python chay.py --giai-doan bieu-do
 pytest -q
 ```
 
-Đặt dữ liệu thô đã tải vào `data/raw/` trước khi chạy (`facts/`, `efts/` và `sp500_constituents.csv`). Xóa sạch `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại lệnh `--giai-doan tat-ca` (không cần mạng) phải tái tạo đầy đủ đầu ra trong dưới 5 phút. Giai đoạn `bieu-do` đọc bảng sạch `data/processed/du_lieu_sach.csv` và dữ liệu EFTS `data/raw/efts/`; khi chạy `tat-ca`, EFTS được nạp một lần và dùng chung cho cả `nap` lẫn `bieu-do`.
+Dữ liệu thô đã có sẵn trong kho mã tại `data/raw/` và được Git theo dõi (`facts/` 44 tệp, `efts/` 44 tệp và `sp500_constituents.csv`), không cần tải lại trước khi chạy. Xóa sạch `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại lệnh `--giai-doan tat-ca` (không cần mạng) phải tái tạo đầy đủ đầu ra trong dưới 5 phút. Giai đoạn `bieu-do` đọc bảng sạch `data/processed/du_lieu_sach.csv` và dữ liệu EFTS `data/raw/efts/`; khi chạy `tat-ca`, EFTS được nạp một lần và dùng chung cho cả `nap` lẫn `bieu-do`.
+
+Notebook EDA trước tiền xử lý: `notebooks/1.0-khao-sat-ban-dau.ipynb` là khảo sát dữ liệu ban đầu (EDA) thực hiện trước bước làm sạch — nó chỉ đọc `data/raw/` và `cau_hinh.yaml` (không đọc `data/interim/`, `data/processed/` hay `ket_qua/`), giữ nguyên bản ghi nguồn và chỉ dùng bảng đếm/cột tạm để kiểm tra chất lượng. Mở notebook bằng Jupyter hoặc VS Code (kernel Python 3) rồi chạy toàn bộ các ô tuần tự từ đầu.
 
 Sau khi thêm hoặc cập nhật thư viện, ghim lại phiên bản chính xác:
 
@@ -54,7 +56,7 @@ GenAI_Analysis_SP500/
 |-- pyproject.toml           # khai bao pythonpath = ["src"] cho pytest
 |-- .gitignore
 |-- data/
-|   |-- raw/                  # chi doc: facts/, efts/, sp500_constituents.csv
+|   |-- raw/                  # chi doc, da theo doi trong Git: facts/ (44 tep), efts/ (44 tep), sp500_constituents.csv
 |   |-- external/
 |   |-- interim/              # sinh ra tu ma (bang hop nhat tho)
 |   `-- processed/            # sinh ra tu ma (bang sach cho phan tich)
@@ -84,7 +86,6 @@ GenAI_Analysis_SP500/
 `-- tai_lieu/
     |-- BAO_CAO.pdf
     |-- bao_cao_latex/       # mã nguồn báo cáo LaTeX (XeLaTeX)
-    |-- SLIDE.pdf
     `-- tu_dien_du_lieu.md
 ```
 
