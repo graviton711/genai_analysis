@@ -1,9 +1,18 @@
 # Từ điển dữ liệu (`sec_genai`)
 
-## 1. Nguồn dữ liệu đầu vào
-- **SEC EDGAR CompanyFacts (`us-gaap`)**: Dữ liệu tài chính theo từng mã doanh nghiệp (`CIK`), chứa các thẻ XBRL, đơn vị, loại báo cáo, kỳ kế toán và giá trị (`val`).
-- **SEC EDGAR EFTS**: Kết quả tìm kiếm hồ sơ có nhắc đến cụm từ GenAI, dùng để đếm số hồ sơ GenAI theo `(cik, nam_nop)`.
-- **Danh mục S&P 500 GICS (`sp500_constituents.csv`)**: Thông tin định danh doanh nghiệp (`Symbol`, `Security`, `CIK`) và phân ngành (`GICS Sector`, `GICS Sub-Industry`).
+Tài liệu này mô tả cấu trúc dữ liệu trước và sau bước làm sạch trong pipeline `sec_genai`, các bảng ánh xạ chuẩn hóa từ `cau_hinh.yaml` và quy tắc xử lý 4 nhóm khuyết tật dữ liệu SEC XBRL.
+
+---
+
+## 1. Tổng quan nguồn dữ liệu & đường dẫn
+
+| Nguồn / Giai đoạn | Đường dẫn cấu hình | Thành phần xử lý | Nội dung chính |
+| :--- | :--- | :--- | :--- |
+| **SEC EDGAR CompanyFacts (`us-gaap`)** | `data/raw/facts` | `NapSecFacts` | Các quan sát tài chính gốc theo thẻ XBRL (`tag`), đơn vị (`unit`), loại báo cáo (`form`), kỳ kế toán (`start`, `end`), ngày nộp (`filed`) và giá trị (`val`). |
+| **SEC EDGAR EFTS** | `data/raw/efts` | `NapSecEfts` | Đếm số hồ sơ (`10-K`, `10-Q`, `8-K`) đề cập cụm từ `"generative AI"`, `"GenAI"`, `"large language model"` theo `(cik, nam_nop)` sau khi khử trùng `adsh`. |
+| **S&P 500 GICS** | `data/raw/sp500_constituents.csv` | `NapSp500Csv` | Danh mục định danh doanh nghiệp (`CIK`, `Symbol`, `Security`) và phân ngành chuẩn GICS (`GICS Sector`, `GICS Sub-Industry`). |
+| **Dữ liệu hợp nhất thô** | `data/interim/hop_nhat_tho.csv` | `BoHopNhatNguon` | Bảng ghép 3 nguồn gồm 17 cột (`cot_hop_nhat`), chưa làm sạch. |
+| **Dữ liệu sau làm sạch** | `data/processed/du_lieu_sach.csv` | `BoLamSach` | Bảng phân tích cuối gồm 12 cột (`cot_sach`), đã chuẩn hóa và khử trùng. |
 
 ---
 
