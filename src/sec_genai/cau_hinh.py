@@ -31,6 +31,8 @@ class CauHinh:
         "don_vi_chuan", "don_vi_hop_le", "dpi_bieu_do", "chi_tieu_chuan",
         "cot_hop_nhat", "cot_sach", "anh_xa_tag", "anh_xa_nhom_nganh",
         "cum_tu_genai", "loai_hoso_genai",
+        "nguong_so_dn_tuong_quan_nganh", "so_dn_hang_dau_do_ben_vung",
+        "so_nam_toi_thieu_trung_binh", "ten_hinh", "ten_bang",
     )
 
     def __init__(self, du_lieu: dict[str, Any]) -> None:
@@ -67,6 +69,8 @@ class CauHinh:
             du_lieu = yaml.safe_load(duong_dan.read_text(encoding="utf-8"))
         except yaml.YAMLError as exc:
             raise LoiCauHinhError(f"YAML khong hop le: {duong_dan}") from exc
+        except (OSError, UnicodeDecodeError) as exc:
+            raise LoiCauHinhError(f"Khong doc duoc tep cau hinh: {duong_dan}") from exc
         if not isinstance(du_lieu, dict):
             raise LoiCauHinhError(f"Cau hinh phai la bang anh xa: {duong_dan}")
         thieu = [khoa for khoa in cls._KHOA_BAT_BUOC if khoa not in du_lieu]
@@ -78,8 +82,15 @@ class CauHinh:
     def anh_xa_tag(self) -> dict[str, list[str]]:
         """Tra ban sao bang anh xa 4 chi tieu sang tag XBRL.
 
+        Tham so:
+            Khong nhan tham so; thuoc tinh chi doc cau hinh da luu.
+
         Tra ve:
             Tu dien moi, moi gia tri la mot danh sach tag moi.
+
+        Ngoai le:
+            Khong phat sinh khi cau hinh hop le; khoa 'anh_xa_tag' da
+            duoc kiem tra bat buoc trong `tu_yaml`.
         """
         return {khoa: list(gia_tri) for khoa, gia_tri in self._du_lieu["anh_xa_tag"].items()}
 
@@ -87,8 +98,15 @@ class CauHinh:
     def seed(self) -> int:
         """Tra seed co dinh lay tu cau hinh.
 
+        Tham so:
+            Khong nhan tham so; thuoc tinh chi doc cau hinh da luu.
+
         Tra ve:
             Gia tri seed kieu int.
+
+        Ngoai le:
+            Khong phat sinh khi cau hinh hop le; khoa 'seed' da duoc
+            kiem tra bat buoc trong `tu_yaml`.
         """
         return int(self._du_lieu["seed"])
 

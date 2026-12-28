@@ -12,7 +12,7 @@ import pytest
 from sec_genai import nap_du_lieu
 from sec_genai.cau_hinh import CauHinh
 from sec_genai.lop_co_so import LoiDuLieuError, ThieuCotError
-from sec_genai.nap import NapSecEfts, NapSecFacts, NapSp500Csv
+from sec_genai.nap import BoHopNhatNguon, NapSecEfts, NapSecFacts, NapSp500Csv
 
 THU_MUC_MAU = Path(__file__).resolve().parent / "du_lieu_mau"
 RAW_MAU = THU_MUC_MAU / "raw_mau"
@@ -172,3 +172,189 @@ def test_nap_du_lieu_chuan_hoa_cik():
 def test_nap_du_lieu_chuan_hoa_cik_khong_hop_le(cik):
     with pytest.raises(LoiDuLieuError, match="CIK"):
         NapSecFacts.chuan_hoa_cik(cik)
+
+
+def _ghi_json(tmp_path, ten, noi_dung):
+    tep = tmp_path / ten
+    tep.write_text(json.dumps(noi_dung), encoding="utf-8")
+    return tep
+
+
+def _quan_sat(end, val=100):
+    quan_sat = {
+        "start": "2019-01-01",
+        "val": val,
+        "fy": 2020,
+        "fp": "FY",
+        "form": "10-K",
+        "filed": "2020-02-01",
+    }
+    if end is not None:
+        quan_sat["end"] = end
+    return quan_sat
+
+
+def test_nap_facts_dem_dong_bo_qua_ngoai_mien(tmp_path):
+    """Quan sat truoc moc nam hop le hoac thieu end bi dem la bo qua."""
+    tep = _ghi_json(
+        tmp_path,
+        "CIK0000000001_AAA.json",
+        {
+            "cik": 1,
+            "facts": {
+                "us-gaap": {
+                    "Revenues": {
+                        "units": {
+                            "USD": [_quan_sat("2020-12-31"), _quan_sat("2015-12-31")]
+                        }
+                    },
+                    "NetIncomeLoss": {"units": {"USD": [_quan_sat(None)]}},
+                }
+            },
+        },
+    )
+    bo_nap = NapSecFacts(CAU_HINH)
+
+    df = bo_nap.nap(tep)
+
+    assert len(df) == 1
+    assert bo_nap.so_dong_bo_qua == 2
+
+
+def test_nap_efts_dem_dong_bo_qua(tmp_path):
+    """Hit sai loai ho so, thieu ngay va trung adsh bi dem la bo qua."""
+    tep = _ghi_json(
+        tmp_path,
+        "CIK0000000001_AAA.json",
+        {
+            "hits": {
+                "hits": [
+                    {
+                        "_source": {
+                            "form": "10-K",
+                            "ciks": [1],
+                            "file_date": "2024-03-01",
+                            "adsh": "ADSH-1",
+                        }
+                    },
+                    {
+                        "_source": {
+                            "form": "S-1",
+                            "ciks": [1],
+                            "file_date": "2024-03-02",
+                            "adsh": "ADSH-2",
+                        }
+                    },
+                    {
+                        "_source": {
+                            "form": "10-K",
+                            "ciks": [1],
+                            "file_date": "",
+                            "adsh": "ADSH-3",
+                        }
+                    },
+                    {
+                        "_source": {
+                            "form": "10-K",
+                            "ciks": [1],
+                            "file_date": "2024-04-01",
+                            "adsh": "ADSH-1",
+                        }
+                    },
+                ]
+            }
+        },
+    )
+    bo_nap = NapSecEfts(CAU_HINH)
+
+    df = bo_nap.nap(tep)
+
+    assert df.set_index("nam_nop")["so_ho_so_genai_nam"].to_dict() == {2024: 1}
+    assert bo_nap.so_dong_bo_qua == 3
+
+
+def test_nap_facts_tag_obj_sai_cau_truc(tmp_path):
+    """tag_obj khong phai bang anh xa phai thanh LoiDuLieuError."""
+    tep = _ghi_json(
+        tmp_path,
+        "CIK0000000001_AAA.json",
+        {"cik": 1, "facts": {"us-gaap": {"Revenues": "khong phai dict"}}},
+    )
+
+    with pytest.raises(LoiDuLieuError):
+        NapSecFacts(CAU_HINH).nap(tep)
+
+
+def test_nap_facts_units_sai_cau_truc(tmp_path):
+    """units khong phai bang anh xa phai thanh LoiDuLieuError."""
+    tep = _ghi_json(
+        tmp_path,
+        "CIK0000000001_AAA.json",
+        {
+            "cik": 1,
+            "facts": {"us-gaap": {"Revenues": {"units": ["USD"]}}},
+        },
+    )
+
+    with pytest.raises(LoiDuLieuError):
+        NapSecFacts(CAU_HINH).nap(tep)
+
+
+def test_nap_efts_hit_sai_cau_truc(tmp_path):
+    """Hit khong phai bang anh xa phai thanh LoiDuLieuError."""
+    tep = _ghi_json(
+        tmp_path,
+        "CIK0000000001_AAA.json",
+        {"hits": {"hits": ["khong phai dict"]}},
+    )
+
+    with pytest.raises(LoiDuLieuError):
+        NapSecEfts(CAU_HINH).nap(tep)
+
+
+def test_nap_efts_source_sai_cau_truc(tmp_path):
+    """_source khong phai bang anh xa phai thanh LoiDuLieuError."""
+    tep = _ghi_json(
+        tmp_path,
+        "CIK0000000001_AAA.json",
+        {"hits": {"hits": [{"_source": "khong phai dict"}]}},
+    )
+
+    with pytest.raises(LoiDuLieuError):
+        NapSecEfts(CAU_HINH).nap(tep)
+
+
+def test_nap_du_lieu_uy_quyen_cho_tu_duong_dan(monkeypatch):
+    """nap_du_lieu chi chon bo nap qua tu_duong_dan roi goi nap()."""
+    sentinel = pd.DataFrame({"a": [1]})
+    duong_dan_ghi: list = []
+
+    class _BoNapGia:
+        def nap(self, duong_dan):
+            duong_dan_ghi.append(Path(duong_dan))
+            return sentinel
+
+    def _tu_duong_dan_gia(duong_dan):
+        duong_dan_ghi.append(("chon", Path(duong_dan)))
+        return _BoNapGia()
+
+    monkeypatch.setattr(
+        BoHopNhatNguon, "tu_duong_dan", _tu_duong_dan_gia, raising=False
+    )
+    tep = RAW_MAU / "facts" / "CIK0000789019_MSFT.json"
+
+    ket_qua = nap_du_lieu(tep)
+
+    assert ket_qua is sentinel
+    assert duong_dan_ghi == [("chon", tep), tep]
+
+
+def test_bo_hop_nhat_tu_duong_dan_thu_muc():
+    """tu_duong_dan(thu muc) tra bo hop nhat co nap() va dem dong bo qua."""
+    bo_hop = BoHopNhatNguon.tu_duong_dan(RAW_MAU)
+
+    df = bo_hop.nap(RAW_MAU)
+
+    assert list(df.columns) == COT_HOP_NHAT
+    assert isinstance(bo_hop.so_dong_bo_qua, int)
+    assert bo_hop.so_dong_bo_qua >= 1

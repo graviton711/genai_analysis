@@ -3,10 +3,21 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+import yaml
+
+from sec_genai.cau_hinh import CauHinh
 from sec_genai.lop_co_so import LoiDuLieuError, ThieuCotError
 from sec_genai.phan_tich import BoPhanTich, tong_hop, tra_loi_cau_hoi
 
 DUONG_DAN_MAU = Path(__file__).resolve().parent / "du_lieu_mau" / "mau_du_lieu_sach.csv"
+DUONG_DAN_YAML = Path(__file__).resolve().parents[1] / "cau_hinh.yaml"
+
+
+def _cau_hinh_sua(**sua) -> CauHinh:
+    """Nap cau_hinh.yaml roi ghi de cac khoa duoc chi dinh."""
+    du_lieu = yaml.safe_load(DUONG_DAN_YAML.read_text(encoding="utf-8"))
+    du_lieu.update(sua)
+    return CauHinh(du_lieu)
 
 
 @pytest.fixture
@@ -214,14 +225,17 @@ def test_tong_hop_trung_binh_nganh_moi_cong_ty_mot_lan(df_mau):
     # Kỳ trước NVDA có một năm, MSFT có hai năm. Mỗi công ty vẫn góp 50%.
     la_msft = bang["symbol"] == "MSFT"
     bang.loc[la_capex & la_msft & ~ky_sau, "val"] = 4
-    thong_ke = tong_hop(bang, ["nhom_nganh", "giai_doan"])
+    # Bai kiem nay co chu dich cho NVDA mot nam ky truoc nen dat nguong
+    # so nam toi thieu/trung binh bang 1; mac dinh cau hinh la 2.
+    mot_nam = BoPhanTich(_cau_hinh_sua(so_nam_toi_thieu_trung_binh=1))
+    thong_ke = mot_nam.tong_hop_theo(bang, ["nhom_nganh", "giai_doan"])
     theo_ky = thong_ke.set_index("giai_doan")
     truoc = theo_ky.loc["2018-2022", "capex_pct_mean"]
     sau = theo_ky.loc["2023-2026", "capex_pct_mean"]
     assert truoc == pytest.approx(2)
     assert sau == pytest.approx(10)
 
-    ket_qua = tra_loi_cau_hoi(bang)
+    ket_qua = mot_nam.tra_loi(bang)
     nganh = ket_qua["thay_doi_theo_nganh"]["A"]
     assert nganh["delta_capex_tb_dpt"] == pytest.approx(sau - truoc)
     assert nganh["so_dn_rd"] == 0
@@ -409,3 +423,45 @@ def test_tra_loi_cau_hoi_doi_ma_van_giu_nguyen_do_ben_vung(
     assert doi["tuong_quan_pearson_capex"] == pytest.approx(
         goc["tuong_quan_pearson_capex"]
     )
+
+
+def test_phan_tich_nguong_tuong_quan_nganh_theo_cau_hinh(df_mau):
+    """Nguong so cap toi thieu cho Pearson trong nganh lay tu cau hinh."""
+    df = df_mau.copy()
+    df["nhom_nganh"] = "A"
+
+    mac_dinh = tra_loi_cau_hoi(df)
+    assert mac_dinh["do_ben_vung"]["trong_nganh_pearson_capex"]["A"] is not None
+
+    cao_hon = BoPhanTich(_cau_hinh_sua(nguong_so_dn_tuong_quan_nganh=5))
+    ket_qua = cao_hon.tra_loi(df)
+    assert ket_qua["do_ben_vung"]["trong_nganh_pearson_capex"]["A"] is None
+
+
+def test_phan_tich_so_dn_hang_dau_theo_cau_hinh(df_mau):
+    """So doanh nghiep hang dau trong nhom dau nhat lay tu cau hinh."""
+    bo = BoPhanTich()
+    dn = bo.tinh_thay_doi_doanh_nghiep(bo.tinh_chi_so_nam(df_mau))
+    trung_binh_nhom = dn.groupby("nhom_nganh")["delta_capex_pct"].mean()
+    nhom_dau = trung_binh_nhom.idxmax()
+    top1 = dn.loc[dn["nhom_nganh"] == nhom_dau, "delta_capex_pct"].max()
+    mong_doi = top1 / dn["delta_capex_pct"].sum()
+
+    mot_dn = BoPhanTich(_cau_hinh_sua(so_dn_hang_dau_do_ben_vung=1))
+    ket_qua = mot_dn.tra_loi(df_mau)
+
+    ty_trong = ket_qua["do_ben_vung"]["toan_mau"][
+        "ty_trong_hai_dn_hang_dau_trong_tong_chenh_capex"
+    ]
+    assert ty_trong == pytest.approx(mong_doi)
+
+
+def test_phan_tich_so_nam_toi_thieu_theo_cau_hinh(df_mau):
+    """So nam toi thieu moi ky/trung binh lay tu cau hinh."""
+    nam = BoPhanTich().tinh_chi_so_nam(df_mau)
+    mac_dinh = BoPhanTich().trung_binh_hai_ky(nam)
+    assert mac_dinh["capex_pct"].notna().any()
+
+    cau_hinh = _cau_hinh_sua(so_nam_toi_thieu_trung_binh=3)
+    ba_nam = BoPhanTich(cau_hinh).trung_binh_hai_ky(nam)
+    assert ba_nam["capex_pct"].isna().all()

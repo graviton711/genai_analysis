@@ -10,7 +10,7 @@ from matplotlib.patches import Patch
 from matplotlib.ticker import MaxNLocator
 
 from .cau_hinh import CauHinh
-from .lop_co_so import LoiDuLieuError, ThieuCotError
+from .lop_co_so import LoiCauHinhError, LoiDuLieuError, ThieuCotError
 from .phan_tich import BoPhanTich
 
 DUONG_DAN_CAU_HINH = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
@@ -60,6 +60,17 @@ class BoVeBieuDo:
         self._giai_doan = cau_hinh["giai_doan"]
         self._nam_dau = cau_hinh["nam_bat_dau"]
         self._nam_cuoi = cau_hinh["nam_ket_thuc"]
+        self._so_dn_hang_dau = int(cau_hinh["so_dn_hang_dau_do_ben_vung"])
+        ten_hinh = cau_hinh["ten_hinh"]
+        if not isinstance(ten_hinh, dict):
+            raise LoiCauHinhError("Khoa 'ten_hinh' phai la bang anh xa")
+        self._ten_hinh = {}
+        for khoa in ("h1", "h2", "h3", "h4"):
+            if khoa not in ten_hinh:
+                raise LoiCauHinhError(
+                    f"Khoa 'ten_hinh' thieu khoa con '{khoa}'"
+                )
+            self._ten_hinh[khoa] = str(ten_hinh[khoa])
 
     def __repr__(self) -> str:
         """Mô tả độ phân giải dùng khi xuất ảnh.
@@ -328,9 +339,10 @@ class BoVeBieuDo:
         ghi Pearson/Spearman tính từ dữ liệu kèm cỡ mẫu, chú thích tối đa
         năm doanh nghiệp được chọn động theo dữ liệu và chú thích số
         doanh nghiệp có 0 hồ sơ gần trục tung. Các doanh nghiệp được chú
-        thích là hai mã có nhiều hồ sơ nhất, hai mã có chênh lệch CapEx
-        lớn nhất và mã có chênh lệch biên lợi nhuận lớn nhất, sau khi khử
-        trùng. Các điểm có 0 hồ sơ được vẽ chồng marker hình thoi viền
+        thích là các mã có nhiều hồ sơ nhất và chênh lệch CapEx lớn nhất
+        (số mã lấy từ ``so_dn_hang_dau_do_ben_vung`` trong cấu hình) và mã
+        có chênh lệch biên lợi nhuận lớn nhất, sau khi khử trùng. Các điểm
+        có 0 hồ sơ được vẽ chồng marker hình thoi viền
         đậm lên trên để không bị chồng lấp khó thấy dọc trục x=0.
         """
         hinh = Figure(figsize=(11, 6), layout="constrained")
@@ -406,9 +418,13 @@ class BoVeBieuDo:
                 if ma_chuoi not in cac_ma_chu_thich:
                     cac_ma_chu_thich.append(ma_chuoi)
 
-            for ma in bang_cap_du_lieu.nlargest(2, "tong_ho_so_genai_23_26")["symbol"]:
+            for ma in bang_cap_du_lieu.nlargest(
+                self._so_dn_hang_dau, "tong_ho_so_genai_23_26"
+            )["symbol"]:
                 _them_ma(ma)
-            for ma in bang_cap_du_lieu.nlargest(2, "delta_capex_pct")["symbol"]:
+            for ma in bang_cap_du_lieu.nlargest(
+                self._so_dn_hang_dau, "delta_capex_pct"
+            )["symbol"]:
                 _them_ma(ma)
             if "delta_bien_ln_pct" in dn.columns:
                 co_bien = dn.dropna(subset=["delta_bien_ln_pct", "symbol"])
@@ -520,14 +536,14 @@ class BoVeBieuDo:
         h1 = self._luu_hinh(
             thu_muc_ra,
             self._ve_dau_tu(nam),
-            "h1_capex_rd_theo_nganh.png",
+            self._ten_hinh["h1"],
             "Tỷ trọng đầu tư theo nhóm ngành GICS",
             "Mỗi công ty có trọng số bằng nhau. " + ghi_chu,
         )
         h2 = self._luu_hinh(
             thu_muc_ra,
             self._ve_hieu_qua(dn, mau_nganh),
-            "h2_bien_loi_nhuan_tang_truong.png",
+            self._ten_hinh["h2"],
             f"Thay đổi biên lợi nhuận ròng • {so_sanh}",
             ghi_chu,
         )
@@ -537,14 +553,14 @@ class BoVeBieuDo:
         h3 = self._luu_hinh(
             thu_muc_ra,
             self._ve_ho_so(nam, mau_nganh),
-            "h3_ho_so_genai_theo_nam.png",
+            self._ten_hinh["h3"],
             "Hồ sơ đề cập GenAI theo nhóm ngành GICS",
             ghi_chu_ho_so,
         )
         h4 = self._luu_hinh(
             thu_muc_ra,
             self._ve_tuong_quan(dn, mau_nganh),
-            "h4_tuong_quan_genai_dau_tu.png",
+            self._ten_hinh["h4"],
             f"Hồ sơ GenAI và thay đổi tỷ trọng CapEx • {so_sanh}",
             ghi_chu,
         )

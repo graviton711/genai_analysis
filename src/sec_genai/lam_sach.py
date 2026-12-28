@@ -26,15 +26,21 @@ class BoLamSach:
         Khong phat sinh khi khoi tao; loi du lieu do `xu_ly` phat sinh.
     """
 
-    def __init__(self, cau_hinh: CauHinh) -> None:
+    def __init__(self, cau_hinh: CauHinh | None = None) -> None:
         """Khoi tao bo lam sach voi doi tuong cau hinh dung chung.
 
         Tham so:
-            cau_hinh: doi tuong CauHinh chua tham so loc, anh xa va danh sach cot.
+            cau_hinh: doi tuong CauHinh chua tham so loc, anh xa va danh
+                sach cot; mac dinh doc cau_hinh.yaml o goc kho.
 
         Tra ve:
             Khong co gia tri tra ve.
+
+        Ngoai le:
+            LoiCauHinhError: khi cau hinh mac dinh thieu khoa bat buoc.
         """
+        if cau_hinh is None:
+            cau_hinh = CauHinh.tu_yaml(DUONG_DAN_CAU_HINH)
         self._cau_hinh = cau_hinh
         self._bao_cao: dict[str, int] = {
             "gia_tri_thieu": 0,
@@ -47,11 +53,41 @@ class BoLamSach:
     def bao_cao_gan_nhat(self) -> dict[str, int]:
         """Tra ban sao tu dien 4 chi so thong ke cua lan chay xu_ly() gan nhat.
 
+        Tham so:
+            Khong nhan tham so; thuoc tinh chi doc bao cao noi bo.
+
         Tra ve:
             Tu dien gom 4 khoa int: gia_tri_thieu, ban_ghi_trung,
             kieu_sai, danh_muc_chuan_hoa.
+
+        Ngoai le:
+            Khong phat sinh; bao cao luon co du 4 khoa tu khi khoi tao.
         """
         return dict(self._bao_cao)
+
+    def tinh_thong_ke(
+        self, truoc: pd.DataFrame, sau: pd.DataFrame
+    ) -> dict[str, int]:
+        """Tinh 4 chi so thong ke khuyet tat bang cach chay lai xu_ly(truoc).
+
+        Tham so:
+            truoc: DataFrame hop nhat tho truoc khi lam sach.
+            sau: Bang ket qua tuong ung, chap nhan de tuong thich giao
+                dien; khong dung truc tiep vi cac chi so phai dem ca
+                nhung dong bi loai trong qua trinh lam sach.
+
+        Tra ve:
+            Tu dien 4 khoa int: gia_tri_thieu, ban_ghi_trung,
+            kieu_sai, danh_muc_chuan_hoa; dong thoi cap nhat
+            `bao_cao_gan_nhat`.
+
+        Ngoai le:
+            LoiDuLieuError: khi bang truoc rong hoac cot val toan thieu.
+            ThieuCotError: khi bang truoc thieu cot bat buoc.
+        """
+        _ = sau
+        self.xu_ly(truoc)
+        return self.bao_cao_gan_nhat
 
     def __repr__(self) -> str:
         """Tra mo ta ngan tham so loc nam va do dai ky de ghi nhat ky.
@@ -281,8 +317,5 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
         LoiDuLieuError: khi bang truoc rong hoac cot val toan gia tri thieu.
         ThieuCotError: khi bang truoc thieu cot bat buoc.
     """
-    _ = sau
-    cau_hinh = CauHinh.tu_yaml(DUONG_DAN_CAU_HINH)
-    bo = BoLamSach(cau_hinh)
-    bo.xu_ly(truoc)
-    return bo.bao_cao_gan_nhat
+    bo = BoLamSach()
+    return bo.tinh_thong_ke(truoc, sau)

@@ -183,6 +183,42 @@ def test_thong_ke_lam_sach_khop_dap_so_tinh_tay(df_mau: pd.DataFrame) -> None:
     }
 
 
+def test_bo_lam_sach_tinh_thong_ke_khop_bat_bien(
+    df_mau: pd.DataFrame,
+) -> None:
+    """tinh_thong_ke tren BoLamSach() mac dinh khop dap so tinh tay."""
+    tk = BoLamSach().tinh_thong_ke(truoc=df_mau, sau=lam_sach(df_mau))
+
+    assert set(tk.keys()) == KHOA_THONG_KE
+    assert tk == {
+        "gia_tri_thieu": 2,
+        "ban_ghi_trung": 2,
+        "kieu_sai": 2,
+        "danh_muc_chuan_hoa": 18,
+    }
+
+
+def test_thong_ke_lam_sach_uy_quyen_cho_tinh_thong_ke(
+    df_mau: pd.DataFrame, monkeypatch
+) -> None:
+    """thong_ke_lam_sach chi tao BoLamSach() roi uy quyen tinh_thong_ke."""
+    sentinel = {
+        "gia_tri_thieu": 11,
+        "ban_ghi_trung": 22,
+        "kieu_sai": 33,
+        "danh_muc_chuan_hoa": 44,
+    }
+
+    def _tinh_thong_ke_gia(self, truoc, sau):
+        return dict(sentinel)
+
+    monkeypatch.setattr(
+        BoLamSach, "tinh_thong_ke", _tinh_thong_ke_gia, raising=False
+    )
+
+    assert thong_ke_lam_sach(truoc=df_mau, sau=df_mau) == sentinel
+
+
 def test_thong_ke_lam_sach_thieu_cot(df_mau: pd.DataFrame) -> None:
     """Nêu rõ cột thiếu khi bảng thô không đủ dữ liệu để tính thống kê."""
     sau = lam_sach(df_mau)

@@ -116,3 +116,17 @@ cum_tu_genai:
   - "GenAI"
   - "large language model"
 loai_hoso_genai: ["10-K", "10-Q", "8-K"]
+
+nguong_so_dn_tuong_quan_nganh: 3
+so_dn_hang_dau_do_ben_vung: 2
+so_nam_toi_thieu_trung_binh: 2
+
+ten_hinh:
+  h1: h1_capex_rd_theo_nganh.png
+  h2: h2_bien_loi_nhuan_tang_truong.png
+  h3: h3_ho_so_genai_theo_nam.png
+  h4: h4_tuong_quan_genai_dau_tu.png
+
+ten_bang:
+  b1: b1_tong_hop_theo_nganh_gics.csv
+  b2: b2_thay_doi_theo_doanh_nghiep.csv

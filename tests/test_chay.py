@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+import yaml
 
 GOC = Path(__file__).resolve().parent.parent
 if str(GOC) not in sys.path:
@@ -123,6 +124,27 @@ def test_chay_tat_ca_chi_nap_efts_mot_lan(df_mau, tmp_path, monkeypatch):
     assert dem == [THU_MUC_RAW_MAU / "efts"]
     assert len(tom_tat_ghi["hinh"]) == 4
     assert len(list((tmp_path / "hinh").glob("*.png"))) == 4
+
+
+def test_chay_ten_bang_theo_cau_hinh(df_mau, tmp_path, monkeypatch):
+    """Ten 2 tep bang phai lay tu khoa ten_bang trong cau hinh."""
+    du_lieu = yaml.safe_load((GOC / "cau_hinh.yaml").read_text(encoding="utf-8"))
+    du_lieu["ten_bang"] = {
+        "b1": "b1_tuy_chinh.csv",
+        "b2": "b2_tuy_chinh.csv",
+    }
+    bang = {
+        "processed_sach": tmp_path / "du_lieu_sach.csv",
+        "bang": tmp_path / "bang",
+    }
+    monkeypatch.setattr(chay, "_lay_duong_dan", lambda cau_hinh, khoa: bang[khoa])
+    monkeypatch.setattr(chay, "_doc_csv", lambda duong_dan: df_mau)
+
+    ket_qua = chay._chay_phan_tich(CauHinh(du_lieu))
+
+    assert (tmp_path / "bang" / "b1_tuy_chinh.csv").is_file()
+    assert (tmp_path / "bang" / "b2_tuy_chinh.csv").is_file()
+    assert ket_qua["bang"] == ["b1_tuy_chinh.csv", "b2_tuy_chinh.csv"]
 
 
 def test_chay_bo_nap_efts_da_tai_tra_ban_sao(tmp_path):

@@ -34,7 +34,7 @@ python chay.py --giai-doan bieu-do
 pytest -q
 ```
 
-Dữ liệu thô đã có sẵn cục bộ trong `data/raw/` (`facts/` 44 tệp, `efts/` 44 tệp và `sp500_constituents.csv`), không cần tải lại trước khi chạy. Xóa sạch `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại lệnh `--giai-doan tat-ca` (không cần mạng) phải tái tạo đầy đủ đầu ra trong dưới 5 phút (lần chạy gần nhất: 13,63 giây trong `ket_qua/nhat_ky.log` ngày 28/12/2026). Giai đoạn `bieu-do` đọc bảng sạch `data/processed/du_lieu_sach.csv` và dữ liệu EFTS `data/raw/efts/`; khi chạy `tat-ca`, EFTS được nạp một lần và dùng chung cho cả `nap` lẫn `bieu-do`.
+Dữ liệu thô đã có sẵn cục bộ trong `data/raw/` (`facts/` 44 tệp, `efts/` 44 tệp và `sp500_constituents.csv`), không cần tải lại trước khi chạy. Nếu cần lấy lại từ nguồn, tải SEC EDGAR XBRL Company Facts và EFTS theo đường dẫn ở bảng `Nguon du lieu` (mục trên), còn danh mục S&P 500 từ `https://github.com/datasets/s-and-p-500-companies`, rồi đặt đúng đường dẫn khai báo trong `cau_hinh.yaml`. Xóa sạch `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại lệnh `--giai-doan tat-ca` (không cần mạng) phải tái tạo đầy đủ đầu ra trong dưới 5 phút (lần chạy gần nhất: 13,63 giây trong `ket_qua/nhat_ky.log` ngày 28/12/2026). Giai đoạn `bieu-do` đọc bảng sạch `data/processed/du_lieu_sach.csv` và dữ liệu EFTS `data/raw/efts/`; khi chạy `tat-ca`, EFTS được nạp một lần và dùng chung cho cả `nap` lẫn `bieu-do`.
 
 Notebook EDA trước tiền xử lý: `notebooks/1.0-khao-sat-ban-dau.ipynb` là khảo sát dữ liệu ban đầu (EDA) thực hiện trước bước làm sạch — nó chỉ đọc `data/raw/` và `cau_hinh.yaml` (không đọc `data/interim/`, `data/processed/` hay `ket_qua/`), giữ nguyên bản ghi nguồn và chỉ dùng bảng đếm/cột tạm để kiểm tra chất lượng. Mở notebook bằng Jupyter hoặc VS Code (kernel Python 3) rồi chạy toàn bộ các ô tuần tự từ đầu.
 
@@ -44,18 +44,7 @@ Sau khi thêm hoặc cập nhật thư viện, ghim lại phiên bản chính x�
 pip freeze > requirements.txt
 ```
 
-### Báo cáo LaTeX
-
-Nguồn báo cáo nằm ở `tai_lieu/bao_cao_latex/` (XeLaTeX, TeX Gyre Termes, A4; 14 trang PDF gồm bìa, mục lục La Mã `i`, 11 trang thân bài và tài liệu tham khảo đánh số 1–11, cộng Phụ lục A trọn 1 trang mới đánh số 12). Biên dịch cục bộ bằng Tectonic hoặc XeLaTeX:
-
-```powershell
-cd tai_lieu\bao_cao_latex
-..\..\.temp\tectonic\tectonic.exe -X compile main.tex --keep-logs
-# hoặc: xelatex main.tex (chạy 2 lần để cập nhật mục lục)
-Copy-Item main.pdf ..\BAO_CAO.pdf -Force
-```
-
-Khi đưa lên Overleaf, tải cả thư mục dưới dạng `.zip`, đặt **Menu → Compiler → XeLaTeX** (mặc định pdfLaTeX sẽ lỗi `fontspec`), tệp chính `main.tex`. Bản PDF sau khi biên dịch được chép đè lên `tai_lieu/BAO_CAO.pdf`. Slide trình bày do luồng riêng biên soạn trong `tai_lieu/slide_beamer/` (`tai_lieu/SLIDE.pdf`, 10 trang) không thuộc phạm vi thư mục này.
+Sản phẩm báo cáo (`tai_lieu/BAO_CAO.pdf`, 14 trang) và trình chiếu (`tai_lieu/SLIDE.pdf`, 10 trang) nằm trực tiếp trong `tai_lieu/` theo đúng cấu trúc kho bắt buộc.
 
 ## Cau truc thu muc
 
@@ -88,7 +77,8 @@ GenAI_Analysis_SP500/
 |   |-- test_lam_sach.py
 |   |-- test_phan_tich.py
 |   |-- test_bieu_do.py
-|   `-- test_chay.py
+|   |-- test_chay.py
+|   `-- test_cau_hinh.py
 |-- notebooks/
 |   `-- 1.0-khao-sat-ban-dau.ipynb
 |-- ket_qua/
@@ -99,14 +89,12 @@ GenAI_Analysis_SP500/
 `-- tai_lieu/
     |-- BAO_CAO.pdf
     |-- SLIDE.pdf
-    |-- bao_cao_latex/       # mã nguồn báo cáo LaTeX (XeLaTeX)
-    |-- slide_beamer/        # mã nguồn trình chiếu (Beamer)
     `-- tu_dien_du_lieu.md
 ```
 
 ## Danh sach lop
 
-*(Trạng thái trên `main` (28/12/2026, 58 commit): đã cài đặt đầy đủ `CauHinh`, `lop_co_so.py`, `nap.py`, `lam_sach.py`, `phan_tich.py`, `bieu_do.py`, `__init__.py`, `chay.py`; 5 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py` (tổng 64 trường hợp kiểm thử từ 62 hàm test, 64 passed); cùng `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tai_lieu/bao_cao_latex/`, `tai_lieu/slide_beamer/`, `tai_lieu/tu_dien_du_lieu.md`.)*
+*(Trạng thái trên `main` (28/12/2026, 59 commit): đã cài đặt đầy đủ `CauHinh`, `lop_co_so.py`, `nap.py`, `lam_sach.py`, `phan_tich.py`, `bieu_do.py`, `__init__.py`, `chay.py`; 6 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py`, `tests/test_cau_hinh.py` (tổng 82 trường hợp kiểm thử từ 80 hàm test, 82 passed); cùng `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tai_lieu/tu_dien_du_lieu.md`.)*
 
 | Lớp | Tệp | Trách nhiệm |
 | --- | --- | --- |

@@ -1,9 +1,13 @@
 .venv
 data/*
 !data/raw/
+!data/external/
+data/external/*
+!data/external/.gitkeep
 __pycache__/
 ket_qua/
 docs
 AGENTS.md
 .temp
 .chart-data-*/
+MTH10605_*.zip

@@ -41,20 +41,41 @@ class BoPhanTich:
         """
         if cau_hinh is None:
             cau_hinh = CauHinh.tu_yaml(DUONG_DAN_CAU_HINH)
+        self._cau_hinh = cau_hinh
         self._nam_dau = cau_hinh["nam_bat_dau"]
         self._nam_cuoi = cau_hinh["nam_ket_thuc"]
         self._moc_truoc, self._moc_sau = cau_hinh["moc_chia_giai_doan"]
         self._truoc, self._sau = cau_hinh["giai_doan"]
         self._chi_tieu = cau_hinh["chi_tieu_chuan"]
         self._cot_sach = cau_hinh["cot_sach"]
-        self._chi_so = ["capex_pct", "rd_pct", "bien_ln_pct", "tang_truong_dt_pct"]
+        self._nguong_so_dn_tuong_quan = int(
+            cau_hinh["nguong_so_dn_tuong_quan_nganh"]
+        )
+        self._so_dn_hang_dau = int(cau_hinh["so_dn_hang_dau_do_ben_vung"])
+        self._so_nam_toi_thieu = int(cau_hinh["so_nam_toi_thieu_trung_binh"])
+        # Ten cot chi so suy tu chi_tieu_chuan; thu tu va ten cot giu nguyen.
+        anh_xa_chi_so = (
+            ("capex", "capex_pct"),
+            ("rd", "rd_pct"),
+            ("net_income", "bien_ln_pct"),
+            ("revenue", "tang_truong_dt_pct"),
+        )
+        self._chi_so = [
+            cot for ten, cot in anh_xa_chi_so if ten in self._chi_tieu
+        ]
 
     @property
     def moc_chia_giai_doan(self) -> tuple[int, int]:
         """Cung cấp hai năm ở ranh giới giữa các giai đoạn.
 
+        Tham số:
+            Không nhận tham số; thuộc tính chỉ đọc cấu hình đã lưu.
+
         Trả về:
             Năm cuối kỳ trước và năm đầu kỳ sau.
+
+        Ngoại lệ:
+            Không phát sinh; hai mốc được đọc từ cấu hình khi khởi tạo.
         """
         return self._moc_truoc, self._moc_sau
 
@@ -231,7 +252,9 @@ class BoPhanTich:
 
         Trả về:
             Bảng trung bình mỗi doanh nghiệp và giai đoạn; chỉ số thiếu
-            một kỳ bị đặt NaN ở cả hai kỳ của doanh nghiệp đó.
+            một kỳ bị đặt NaN ở cả hai kỳ của doanh nghiệp đó. Kỳ có ít
+            năm dữ liệu hơn ``so_nam_toi_thieu_trung_binh`` trong cấu
+            hình cũng bị đặt NaN cho chỉ số tương ứng.
 
         Ngoại lệ:
             KeyError: Khi bảng đầu vào thiếu cột nhóm, kỳ hoặc chỉ số.
@@ -240,6 +263,14 @@ class BoPhanTich:
         khoa = ["cik", "nhom_nganh", "giai_doan"]
         nhom_cong_ty = nam.groupby(khoa)
         trung_binh = nhom_cong_ty[self._chi_so].mean().reset_index()
+
+        # Bước 1b. Kỳ có ít năm dữ liệu hơn ngưỡng cấu hình thì bỏ chỉ số
+        # đó ở kỳ này; ngưỡng là so_nam_toi_thieu_trung_binh trong YAML.
+        for chi_so in self._chi_so:
+            so_nam = nhom_cong_ty[chi_so].count()
+            it = so_nam[so_nam < self._so_nam_toi_thieu].index
+            mask = trung_binh.set_index(khoa).index.isin(it)
+            trung_binh.loc[mask, chi_so] = np.nan
 
         # Bước 2. Thiếu một kỳ thì bỏ riêng chỉ số đó ở cả hai kỳ.
         # Một doanh nghiệp vẫn được tính CapEx dù thiếu R&D.
@@ -532,8 +563,9 @@ class BoPhanTich:
 
         Trả về:
             Từ điển gồm ``nhom_hang_dau`` (nhóm có trung bình chênh lệch
-            CapEx cao nhất, hoặc None), ``hai_ma_hang_dau`` (tối đa hai mã
-            có chênh lệch lớn nhất trong nhóm đó), ``ma_hang_dau`` (mã lớn
+            CapEx cao nhất, hoặc None), ``hai_ma_hang_dau`` (tối đa
+            ``so_dn_hang_dau_do_ben_vung`` mã có chênh lệch lớn nhất trong
+            nhóm đó), ``ma_hang_dau`` (mã lớn
             nhất của nhóm đó) và ``ma_hang_dau_nhom_ke_tiep`` (mã lớn nhất
             của nhóm có trung bình cao thứ hai, hoặc None). Thiếu dữ liệu
             hợp lệ cho các giá trị None hoặc danh sách rỗng.
@@ -587,7 +619,9 @@ class BoPhanTich:
                     break
             return cac_ma
 
-        hai_ma = _cac_ma_lon_nhat(cac_nhom_xep_hang[0], 2)
+        hai_ma = _cac_ma_lon_nhat(
+            cac_nhom_xep_hang[0], self._so_dn_hang_dau
+        )
         ket_qua["hai_ma_hang_dau"] = hai_ma
         ket_qua["ma_hang_dau"] = hai_ma[0] if hai_ma else None
         if len(cac_nhom_xep_hang) >= 2:
@@ -633,8 +667,8 @@ class BoPhanTich:
               doanh nghiệp lớn nhất của nhóm có trung bình chênh lệch
               CapEx cao thứ hai.
             - ``trong_nganh_pearson_capex``: Pearson trong từng nhóm ngành,
-              None khi có ít hơn ba cặp đủ dữ liệu hoặc một trục không có
-              phương sai.
+              None khi có ít hơn ``nguong_so_dn_tuong_quan_nganh`` cặp đủ
+              dữ liệu hoặc một trục không có phương sai.
             - Số doanh nghiệp không có hồ sơ và trung vị chênh lệch CapEx
               của nhóm có/không có hồ sơ.
 
@@ -658,7 +692,7 @@ class BoPhanTich:
 
         ty_trong = None
         tong_tat_ca = float(capex_khong_thieu.sum())
-        if len(hai_ma_hang_dau) == 2 and tong_tat_ca != 0:
+        if len(hai_ma_hang_dau) == self._so_dn_hang_dau and tong_tat_ca != 0:
             theo_ma = (
                 dn.dropna(subset=["delta_capex_pct", "symbol"])
                 .drop_duplicates("symbol")
@@ -712,7 +746,11 @@ class BoPhanTich:
         trong_nganh: dict[object, float | None] = {}
         for nganh, nhom in dn.groupby("nhom_nganh"):
             so_cap_du_lieu, pearson, _ = self._tinh_tuong_quan(nhom, "delta_capex_pct")
-            gia_tri = pearson if so_cap_du_lieu >= 3 else None
+            gia_tri = (
+                pearson
+                if so_cap_du_lieu >= self._nguong_so_dn_tuong_quan
+                else None
+            )
             if gia_tri is not None and pd.isna(gia_tri):
                 gia_tri = None
             trong_nganh[nganh] = gia_tri

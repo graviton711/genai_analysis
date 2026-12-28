@@ -4,8 +4,11 @@ import pandas as pd
 import pytest
 from PIL import Image
 
+import yaml
+
 from sec_genai import ve_bieu_do
 from sec_genai.bieu_do import BoVeBieuDo
+from sec_genai.cau_hinh import CauHinh
 from sec_genai.phan_tich import BoPhanTich
 from sec_genai.lop_co_so import LoiDuLieuError, ThieuCotError
 
@@ -158,6 +161,29 @@ def test_ve_bieu_do_doi_ma_van_ve_duoc_va_chu_thich_theo_du_lieu(
     noi_dung_doi = " ".join(t.get_text() for t in h4_doi.axes[0].texts)
     assert "BB" in noi_dung_doi
     assert "GG" in noi_dung_doi
+
+
+def test_ve_bieu_do_ten_hinh_theo_cau_hinh(df_mau, tmp_path):
+    """Ten 4 tep PNG phai lay tu khoa ten_hinh trong cau hinh."""
+    du_lieu = yaml.safe_load(
+        (Path(__file__).resolve().parents[1] / "cau_hinh.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    du_lieu["ten_hinh"] = {
+        "h1": "h1_tuy_chinh.png",
+        "h2": "h2_tuy_chinh.png",
+        "h3": "h3_tuy_chinh.png",
+        "h4": "h4_tuy_chinh.png",
+    }
+    tep = BoVeBieuDo(CauHinh(du_lieu)).ve_tat_ca(df_mau, tmp_path / "hinh")
+
+    assert [p.name for p in tep] == [
+        "h1_tuy_chinh.png",
+        "h2_tuy_chinh.png",
+        "h3_tuy_chinh.png",
+        "h4_tuy_chinh.png",
+    ]
 
 
 def test_ve_bieu_do_mac_dinh_khong_phu_thuoc_thu_muc_lam_viec(df_mau, tmp_path, monkeypatch):

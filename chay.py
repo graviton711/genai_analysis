@@ -246,6 +246,8 @@ class _NapEftsDaTai:
 
     Tham so:
         bang: Bang EFTS da tai san voi cac cot cik, nam_nop va so ho so.
+        so_dong_bo_qua: So hit EFTS da bi bo qua khi tai bang san,
+            de bo hop nhat cong dung tong so dong bi bo qua.
 
     Tra ve:
         The hien _NapEftsDaTai tra ban sao bang da tai qua `nap`.
@@ -254,16 +256,18 @@ class _NapEftsDaTai:
         Khong phat sinh khi khoi tao; bang da tai do noi goi dam bao hop le.
     """
 
-    def __init__(self, bang: pd.DataFrame) -> None:
+    def __init__(self, bang: pd.DataFrame, so_dong_bo_qua: int = 0) -> None:
         """Giu bang EFTS da tai de tra lai cho moi lan nap.
 
         Tham so:
             bang: Bang EFTS da tai san can giu lai.
+            so_dong_bo_qua: Bo dem dong bo qua cua lan tai bang san.
 
         Tra ve:
             Khong co gia tri tra ve.
         """
         self._bang = bang
+        self.so_dong_bo_qua = int(so_dong_bo_qua)
 
     def nap(self, duong_dan: Path) -> pd.DataFrame:
         """Tra ban sao bang EFTS da tai, bo qua duong dan tep goc.
@@ -285,7 +289,11 @@ class _NapEftsDaTai:
         return "NapSecEfts(da_tai)"
 
 
-def _chay_nap(cau_hinh: Any, ho_so: pd.DataFrame | None = None) -> dict[str, Any]:
+def _chay_nap(
+    cau_hinh: Any,
+    ho_so: pd.DataFrame | None = None,
+    so_dong_bo_qua_efts: int = 0,
+) -> dict[str, Any]:
     """Chay giai doan nap: hop nhat 3 nguon tho va ghi bang trung gian.
 
     Tham so:
@@ -293,9 +301,10 @@ def _chay_nap(cau_hinh: Any, ho_so: pd.DataFrame | None = None) -> dict[str, Any
         ho_so: bang EFTS da tai san (cot cik, nam_nop, so_ho_so_genai_nam).
             Khi truyen bang nay, buoc hop nhat dung lai bang do thay vi doc
             lai thu muc EFTS; khi None, ham tu nap EFTS nhu truoc.
+        so_dong_bo_qua_efts: so hit bo qua ghi nhan khi tai bang EFTS san.
 
     Tra ve:
-        Tu dien gom so_dong_vao, so_dong_ra va so_dong_loai.
+        Tu dien gom so_dong_vao, so_dong_ra va so_dong_loai thuc te.
 
     Ngoai le:
         LoiDuLieuError: khi nguon tho thieu hoac sai cau truc, ke ca loi doc
@@ -307,7 +316,10 @@ def _chay_nap(cau_hinh: Any, ho_so: pd.DataFrame | None = None) -> dict[str, Any
     bat_dau = time.perf_counter()
     LOGGER.info("Bat dau giai doan nap")
     thu_muc_raw = _lay_duong_dan(cau_hinh, "raw")
-    bo_nap_efts = NapSecEfts(cau_hinh) if ho_so is None else _NapEftsDaTai(ho_so)
+    if ho_so is None:
+        bo_nap_efts: Any = NapSecEfts(cau_hinh)
+    else:
+        bo_nap_efts = _NapEftsDaTai(ho_so, so_dong_bo_qua_efts)
     bo_hop_nhat = BoHopNhatNguon(
         cau_hinh,
         NapSecFacts(cau_hinh),
@@ -318,13 +330,20 @@ def _chay_nap(cau_hinh: Any, ho_so: pd.DataFrame | None = None) -> dict[str, Any
     duong_dan_ra = _lay_duong_dan(cau_hinh, "interim_hop_nhat")
     _ghi_csv(df, duong_dan_ra)
     thoi_gian = time.perf_counter() - bat_dau
+    so_dong_loai = int(bo_hop_nhat.so_dong_bo_qua)
     LOGGER.info(
         "Xong giai doan nap: tep_ra=%s, so_dong_vao=%d, so_dong_ra=%d, "
-        "so_dong_loai=0, ly_do='nap va hop nhat 3 nguon, khong loai dong', "
-        "thoi_gian=%.2fs",
-        _duong_dan_tuong_doi(duong_dan_ra), len(df), len(df), thoi_gian,
+        "so_dong_loai=%d, "
+        "ly_do='bo qua dong ngoai mien/loai bieu mau, trung adsh va "
+        "CIK trung', thoi_gian=%.2fs",
+        _duong_dan_tuong_doi(duong_dan_ra), len(df), len(df),
+        so_dong_loai, thoi_gian,
     )
-    return {"so_dong_vao": len(df), "so_dong_ra": len(df), "so_dong_loai": 0}
+    return {
+        "so_dong_vao": len(df),
+        "so_dong_ra": len(df),
+        "so_dong_loai": so_dong_loai,
+    }
 
 
 def _chay_lam_sach(cau_hinh: Any) -> dict[str, Any]:
@@ -355,9 +374,11 @@ def _chay_lam_sach(cau_hinh: Any) -> dict[str, Any]:
     so_dong_loai = len(df_truoc) - len(df_sau)
     LOGGER.info(
         "Xong giai doan lam-sach: tep_vao=%s, tep_ra=%s, so_dong_vao=%d, "
-        "so_dong_ra=%d, so_dong_loai=%d, ly_do='%s', thoi_gian=%.2fs",
+        "so_dong_ra=%d, so_dong_loai=%d, "
+        "ly_do='loai dong thieu, sai kieu, trung hoac khong chuan hoa', "
+        "thong_ke=%s, thoi_gian=%.2fs",
         _duong_dan_tuong_doi(duong_dan_vao), _duong_dan_tuong_doi(duong_dan_ra),
-        len(df_truoc), len(df_sau), so_dong_loai, thong_ke, thoi_gian,
+        len(df_truoc), len(df_sau), so_dong_loai, dict(thong_ke), thoi_gian,
     )
     return {
         "so_dong_tho": len(df_truoc),
@@ -379,6 +400,7 @@ def _chay_phan_tich(cau_hinh: Any) -> dict[str, Any]:
         LoiDuLieuError: khi bang sach thieu, rong hoac du lieu khong hop le.
         ThieuCotError: khi bang sach thieu cot bat buoc.
     """
+    from sec_genai.lop_co_so import LoiCauHinhError
     from sec_genai.phan_tich import BoPhanTich
 
     bat_dau = time.perf_counter()
@@ -391,8 +413,11 @@ def _chay_phan_tich(cau_hinh: Any) -> dict[str, Any]:
     df_nam = bo_phan_tich.tinh_chi_so_nam(df)
     bang_thay_doi = bo_phan_tich.tinh_thay_doi_doanh_nghiep(df_nam)
     thu_muc_bang = _lay_duong_dan(cau_hinh, "bang")
-    duong_dan_b1 = thu_muc_bang / "b1_tong_hop_theo_nganh_gics.csv"
-    duong_dan_b2 = thu_muc_bang / "b2_thay_doi_theo_doanh_nghiep.csv"
+    ten_bang = cau_hinh["ten_bang"]
+    if not isinstance(ten_bang, dict) or "b1" not in ten_bang or "b2" not in ten_bang:
+        raise LoiCauHinhError("Khoa 'ten_bang' phai co khoa con b1 va b2")
+    duong_dan_b1 = thu_muc_bang / str(ten_bang["b1"])
+    duong_dan_b2 = thu_muc_bang / str(ten_bang["b2"])
     _ghi_csv(bang_theo_nhom, duong_dan_b1)
     _ghi_csv(bang_thay_doi, duong_dan_b2)
     thoi_gian = time.perf_counter() - bat_dau
@@ -482,8 +507,9 @@ def _chay_tat_ca(cau_hinh: Any) -> dict[str, Any]:
 
     bat_dau = time.perf_counter()
     LOGGER.info("Bat dau chay tat-ca giai doan")
-    ho_so = NapSecEfts(cau_hinh).nap(_lay_duong_dan(cau_hinh, "efts"))
-    _chay_nap(cau_hinh, ho_so)
+    bo_nap_efts = NapSecEfts(cau_hinh)
+    ho_so = bo_nap_efts.nap(_lay_duong_dan(cau_hinh, "efts"))
+    _chay_nap(cau_hinh, ho_so, int(bo_nap_efts.so_dong_bo_qua))
     print("[xong] nap")
     ket_qua_lam_sach = _chay_lam_sach(cau_hinh)
     print("[xong] lam-sach")
@@ -566,15 +592,18 @@ def main(argv: list[str] | None = None) -> int:
         Ma thoat 0 neu chay thanh cong, khac 0 neu co loi.
     """
     _them_src_vao_sys_path()
-    from sec_genai.cau_hinh import CauHinh
-    from sec_genai.lop_co_so import LoiDuAnError
-
-    tham_so = _doc_tham_so(argv)
-    duong_dan_cau_hinh = Path(tham_so.cau_hinh)
-    if not duong_dan_cau_hinh.is_absolute():
-        duong_dan_cau_hinh = GOC / duong_dan_cau_hinh
     try:
+        from sec_genai.cau_hinh import CauHinh
+        from sec_genai.lop_co_so import LoiDuAnError
+
+        tham_so = _doc_tham_so(argv)
+        duong_dan_cau_hinh = Path(tham_so.cau_hinh)
+        if not duong_dan_cau_hinh.is_absolute():
+            duong_dan_cau_hinh = GOC / duong_dan_cau_hinh
         cau_hinh = CauHinh.tu_yaml(duong_dan_cau_hinh)
+    except ImportError as loi:
+        print(f"[loi] {type(loi).__name__}: {loi}", file=sys.stderr)
+        return 1
     except LoiDuAnError as loi:
         print(f"[loi] {loi}", file=sys.stderr)
         return 1

@@ -74,6 +74,22 @@ class NapSecFacts(BoNapDuLieu):
             Khong co gia tri tra ve.
         """
         self._cau_hinh = cau_hinh if cau_hinh is not None else _cau_hinh_mac_dinh()
+        self._so_dong_bo_qua = 0
+
+    @property
+    def so_dong_bo_qua(self) -> int:
+        """Dem quan sat bi bo qua trong lan `nap` gan nhat.
+
+        Tham so:
+            Khong nhan tham so; thuoc tinh chi doc bo dem noi bo.
+
+        Tra ve:
+            So quan sat ngoai mien ngay hop le bi bo qua o lan nap gan nhat.
+
+        Ngoai le:
+            Khong phat sinh; bo dem luon la so nguyen khong am.
+        """
+        return int(self._so_dong_bo_qua)
 
     @staticmethod
     def chuan_hoa_cik(cik: int | str) -> str:
@@ -114,6 +130,7 @@ class NapSecFacts(BoNapDuLieu):
         """
         duong_dan = Path(duong_dan)
         self.kiem_tra_duong_dan(duong_dan)
+        self._so_dong_bo_qua = 0
         cac_tep = sorted(duong_dan.glob("*.json")) if duong_dan.is_dir() else [duong_dan]
         if not cac_tep:
             raise LoiDuLieuError(f"Khong tim thay tep JSON facts trong: {duong_dan}")
@@ -124,7 +141,7 @@ class NapSecFacts(BoNapDuLieu):
         for tep in cac_tep:
             try:
                 du_lieu = json.loads(tep.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError) as err:
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as err:
                 raise LoiDuLieuError(f"Loi doc JSON tai tep {tep}: {err}") from err
             if (
                 not isinstance(du_lieu, dict)
@@ -135,9 +152,30 @@ class NapSecFacts(BoNapDuLieu):
             cik = self.chuan_hoa_cik(du_lieu["cik"])
             sym_tep = tep.stem.split("_")[-1] if "_" in tep.stem else ""
             gaap = du_lieu["facts"].get("us-gaap", {})
+            if not isinstance(gaap, dict):
+                raise LoiDuLieuError(
+                    f"Tep {tep} khong dung cau truc SEC companyfacts"
+                )
             for tag, tag_obj in gaap.items():
-                for unit, ds_quan_sat in tag_obj.get("units", {}).items():
+                if not isinstance(tag_obj, dict):
+                    raise LoiDuLieuError(
+                        f"Tag {tag} trong tep {tep} khong dung cau truc"
+                    )
+                units = tag_obj.get("units", {})
+                if not isinstance(units, dict):
+                    raise LoiDuLieuError(
+                        f"Units cua tag {tag} trong tep {tep} sai cau truc"
+                    )
+                for unit, ds_quan_sat in units.items():
+                    if not isinstance(ds_quan_sat, list):
+                        raise LoiDuLieuError(
+                            f"Quan sat cua tag {tag} trong tep {tep} sai cau truc"
+                        )
                     for quan_sat in ds_quan_sat:
+                        if not isinstance(quan_sat, dict):
+                            raise LoiDuLieuError(
+                                f"Quan sat cua tag {tag} trong tep {tep} sai"
+                            )
                         end = quan_sat.get("end")
                         if end and str(end) >= moc_end:
                             dong.append((
@@ -153,6 +191,8 @@ class NapSecFacts(BoNapDuLieu):
                                 quan_sat.get("filed"),
                                 quan_sat.get("val"),
                             ))
+                        else:
+                            self._so_dong_bo_qua += 1
         LOGGER.info(
             "Nap facts: %d tep, %d quan sat tu nam %d",
             len(cac_tep), len(dong), nam_hop_le_tu,
@@ -187,6 +227,23 @@ class NapSecEfts(BoNapDuLieu):
         """
         cau_hinh = cau_hinh if cau_hinh is not None else _cau_hinh_mac_dinh()
         self._loai_ho_so = {str(loai) for loai in cau_hinh["loai_hoso_genai"]}
+        self._so_dong_bo_qua = 0
+
+    @property
+    def so_dong_bo_qua(self) -> int:
+        """Dem hit bi bo qua trong lan `nap` gan nhat.
+
+        Tham so:
+            Khong nhan tham so; thuoc tinh chi doc bo dem noi bo.
+
+        Tra ve:
+            So hit sai loai ho so, thieu cik/ngay hoac trung adsh
+            bi bo qua o lan nap gan nhat.
+
+        Ngoai le:
+            Khong phat sinh; bo dem luon la so nguyen khong am.
+        """
+        return int(self._so_dong_bo_qua)
 
     def nap(self, duong_dan: Path) -> pd.DataFrame:
         """Doc tep hoac thu muc JSON EFTS va dem ho so the loai hop le theo (cik, nam).
@@ -203,6 +260,7 @@ class NapSecEfts(BoNapDuLieu):
         """
         duong_dan = Path(duong_dan)
         self.kiem_tra_duong_dan(duong_dan)
+        self._so_dong_bo_qua = 0
         cac_tep = sorted(duong_dan.glob("*.json")) if duong_dan.is_dir() else [duong_dan]
         if not cac_tep:
             raise LoiDuLieuError(f"Khong tim thay tep JSON EFTS trong: {duong_dan}")
@@ -211,22 +269,42 @@ class NapSecEfts(BoNapDuLieu):
         for tep in cac_tep:
             try:
                 du_lieu = json.loads(tep.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError) as err:
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as err:
                 raise LoiDuLieuError(f"Loi doc JSON EFTS tai tep {tep}: {err}") from err
-            hits = du_lieu.get("hits", {}).get("hits") if isinstance(du_lieu, dict) else None
-            if hits is None:
+            if not isinstance(du_lieu, dict):
+                raise LoiDuLieuError(f"Tep {tep} khong dung cau truc SEC EFTS")
+            hits_obj = du_lieu.get("hits")
+            if not isinstance(hits_obj, dict):
+                raise LoiDuLieuError(f"Tep {tep} khong dung cau truc SEC EFTS")
+            hits = hits_obj.get("hits")
+            if not isinstance(hits, list):
                 raise LoiDuLieuError(f"Tep {tep} khong dung cau truc SEC EFTS")
             cik_tep = ""
             if tep.stem.startswith("CIK"):
                 cik_tep = tep.stem.split("_")[0].removeprefix("CIK")
             for chi_so, hit in enumerate(hits):
-                src = hit.get("_source", {}) if isinstance(hit, dict) else {}
+                if not isinstance(hit, dict):
+                    raise LoiDuLieuError(
+                        f"Hit trong tep {tep} khong dung cau truc SEC EFTS"
+                    )
+                src = hit.get("_source", {})
+                if not isinstance(src, dict):
+                    raise LoiDuLieuError(
+                        f"_source trong tep {tep} khong dung cau truc"
+                    )
                 form = src.get("form")
                 if form and form not in self._loai_ho_so:
+                    self._so_dong_bo_qua += 1
                     continue
                 ciks = src.get("ciks") or ([cik_tep] if cik_tep else [])
+                if isinstance(ciks, (str, int)):
+                    ciks = [ciks]
+                if not isinstance(ciks, (list, tuple)):
+                    self._so_dong_bo_qua += 1
+                    continue
                 file_date = str(src.get("file_date", ""))
                 if not ciks or len(file_date) < 4 or not file_date[:4].isdigit():
+                    self._so_dong_bo_qua += 1
                     continue
                 cik = NapSecFacts.chuan_hoa_cik(ciks[0])
                 adsh = str(src.get("adsh") or f"{tep.stem}-{chi_so}")
@@ -234,7 +312,9 @@ class NapSecEfts(BoNapDuLieu):
 
         if not ban_ghi:
             return pd.DataFrame(columns=self.COT_RA)
-        df = pd.DataFrame(ban_ghi, columns=["cik", "nam_nop", "adsh"]).drop_duplicates()
+        df_tho = pd.DataFrame(ban_ghi, columns=["cik", "nam_nop", "adsh"])
+        df = df_tho.drop_duplicates()
+        self._so_dong_bo_qua += int(len(df_tho) - len(df))
         ket_qua = (
             df.groupby(["cik", "nam_nop"], as_index=False)["adsh"]
             .count()
@@ -263,6 +343,32 @@ class NapSp500Csv(BoNapDuLieu):
     COT_GOC = ["Symbol", "Security", "GICS Sector", "GICS Sub-Industry", "CIK"]
     COT_RA = ["cik", "symbol", "ten_cong_ty", "gics_sector", "gics_sub_industry"]
 
+    def __init__(self) -> None:
+        """Khoi tao bo nap bang S&P 500 voi bo dem dong bo qua bang 0.
+
+        Tham so:
+            Khong nhan tham so khoi tao rieng.
+
+        Tra ve:
+            Khong co gia tri tra ve.
+        """
+        self._so_dong_bo_qua = 0
+
+    @property
+    def so_dong_bo_qua(self) -> int:
+        """Dem dong bi bo qua trong lan `nap` gan nhat.
+
+        Tham so:
+            Khong nhan tham so; thuoc tinh chi doc bo dem noi bo.
+
+        Tra ve:
+            So dong bi bo qua; bang S&P 500 khong bo dong nen luon la 0.
+
+        Ngoai le:
+            Khong phat sinh; bo dem luon la so nguyen khong am.
+        """
+        return int(self._so_dong_bo_qua)
+
     def nap(self, duong_dan: Path) -> pd.DataFrame:
         """Doc tep CSV S&P 500, kiem tra cot va chuan hoa khoa CIK.
 
@@ -279,6 +385,7 @@ class NapSp500Csv(BoNapDuLieu):
         """
         duong_dan = Path(duong_dan)
         self.kiem_tra_duong_dan(duong_dan)
+        self._so_dong_bo_qua = 0
         try:
             df = pd.read_csv(duong_dan)
         except pd.errors.EmptyDataError as err:
@@ -341,6 +448,83 @@ class BoHopNhatNguon:
         self._nap_facts = nap_facts
         self._nap_efts = nap_efts
         self._nap_sp500 = nap_sp500
+        self._so_dong_bo_qua = 0
+
+    @property
+    def so_dong_bo_qua(self) -> int:
+        """Tong so dong bo qua o lan `hop_nhat` gan nhat.
+
+        Tham so:
+            Khong nhan tham so; thuoc tinh chi doc bo dem noi bo.
+
+        Tra ve:
+            Tong dong bo qua cua ba bo nap cong so CIK S&P 500 trung
+            da khu khi hop nhat.
+
+        Ngoai le:
+            Khong phat sinh; bo dem luon la so nguyen khong am.
+        """
+        return int(self._so_dong_bo_qua)
+
+    @classmethod
+    def tu_duong_dan(
+        cls, duong_dan: str | Path, cau_hinh: CauHinh | None = None
+    ) -> "BoNapDuLieu | BoHopNhatNguon":
+        """Chon bo nap phu hop voi duong dan tep hoac thu muc nguon.
+
+        Tham so:
+            duong_dan: thu muc chua facts/, efts/, sp500_constituents.csv,
+                hoac mot tep .csv/.json rieng le.
+            cau_hinh: cau hinh dung chung; mac dinh doc cau_hinh.yaml.
+
+        Tra ve:
+            Bo nap co giao dien `nap(duong_dan)`; thu muc cho ve
+            BoHopNhatNguon, tep CSV cho NapSp500Csv, tep JSON facts
+            cho NapSecFacts con lai cho NapSecEfts.
+
+        Ngoai le:
+            LoiDuLieuError: khi duong dan khong ton tai, dinh dang
+                khong ho tro hoac tep JSON khong doc duoc.
+        """
+        duong_dan = Path(duong_dan)
+        cau_hinh = cau_hinh if cau_hinh is not None else _cau_hinh_mac_dinh()
+        if duong_dan.is_dir():
+            return BoHopNhatNguon(
+                cau_hinh=cau_hinh,
+                nap_facts=NapSecFacts(cau_hinh),
+                nap_efts=NapSecEfts(cau_hinh),
+                nap_sp500=NapSp500Csv(),
+            )
+        if not duong_dan.exists():
+            raise LoiDuLieuError(f"Khong tim thay duong dan: {duong_dan}")
+        if duong_dan.suffix.lower() == ".csv":
+            return NapSp500Csv()
+        if duong_dan.suffix.lower() == ".json":
+            try:
+                noi_dung = json.loads(duong_dan.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as err:
+                raise LoiDuLieuError(
+                    f"Khong doc duoc tep JSON {duong_dan}: {err}"
+                ) from err
+            if isinstance(noi_dung, dict) and "facts" in noi_dung:
+                return NapSecFacts(cau_hinh)
+            return NapSecEfts(cau_hinh)
+        raise LoiDuLieuError(f"Khong ho tro dinh dang duong dan: {duong_dan}")
+
+    def nap(self, duong_dan: Path) -> pd.DataFrame:
+        """Nap va hop nhat ba nguon tu thu muc tho.
+
+        Tham so:
+            duong_dan: thu muc goc chua cac nguon tho.
+
+        Tra ve:
+            DataFrame day du cac cot trong `cot_hop_nhat` cua cau hinh.
+
+        Ngoai le:
+            LoiDuLieuError: khi thieu nguon hoac cau hinh sai cau truc.
+            ThieuCotError: khi CSV nguon thieu cot bat buoc.
+        """
+        return self.hop_nhat(duong_dan)
 
     def hop_nhat(self, thu_muc_tho: Path) -> pd.DataFrame:
         """Nap 3 nguon tu thu muc tho, gan nhom nganh va ghep so ho so GenAI.
@@ -369,6 +553,12 @@ class BoHopNhatNguon:
 
         so_cik_trung = int(df_sp500["cik"].duplicated().sum())
         df_sp500 = df_sp500.drop_duplicates(subset=["cik"], keep="first")
+        self._so_dong_bo_qua = (
+            int(getattr(self._nap_facts, "so_dong_bo_qua", 0))
+            + int(getattr(self._nap_efts, "so_dong_bo_qua", 0))
+            + int(getattr(self._nap_sp500, "so_dong_bo_qua", 0))
+            + so_cik_trung
+        )
         LOGGER.info(
             "Nap nguon: facts=%d dong, efts=%d nhom (cik, nam), sp500=%d dong; "
             "khu %d CIK trung",
@@ -455,26 +645,5 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
         LoiDuLieuError: khi duong dan khong ton tai hoac dinh dang khong ho tro.
         ThieuCotError: khi tep CSV thieu cot bat buoc.
     """
-    duong_dan = Path(duong_dan)
-    cau_hinh = _cau_hinh_mac_dinh()
-    if duong_dan.is_dir():
-        bo_hop = BoHopNhatNguon(
-            cau_hinh=cau_hinh,
-            nap_facts=NapSecFacts(cau_hinh),
-            nap_efts=NapSecEfts(cau_hinh),
-            nap_sp500=NapSp500Csv(),
-        )
-        return bo_hop.hop_nhat(duong_dan)
-    if not duong_dan.exists():
-        raise LoiDuLieuError(f"Khong tim thay duong dan: {duong_dan}")
-    if duong_dan.suffix.lower() == ".csv":
-        return NapSp500Csv().nap(duong_dan)
-    if duong_dan.suffix.lower() == ".json":
-        try:
-            noi_dung = json.loads(duong_dan.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as err:
-            raise LoiDuLieuError(f"Khong doc duoc tep JSON {duong_dan}: {err}") from err
-        if isinstance(noi_dung, dict) and "facts" in noi_dung:
-            return NapSecFacts(cau_hinh).nap(duong_dan)
-        return NapSecEfts(cau_hinh).nap(duong_dan)
-    raise LoiDuLieuError(f"Khong ho tro dinh dang duong dan: {duong_dan}")
+    bo_nap = BoHopNhatNguon.tu_duong_dan(duong_dan)
+    return bo_nap.nap(Path(duong_dan))

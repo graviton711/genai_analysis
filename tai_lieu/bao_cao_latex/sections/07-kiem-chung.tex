@@ -1,5 +1,0 @@
-\section{Kiểm chứng}
-
-Bộ kiểm thử gồm 64 trường hợp trong 5 tệp, từ 62 hàm test (một hàm tham số hóa CIK với ba giá trị): nạp 15, làm sạch 12, phân tích 24, vẽ biểu đồ 9, lệnh chạy 4. Lệnh \texttt{pytest -q} cho 64 passed (Python 3.12.8) trên dữ liệu mẫu, không cần dữ liệu thật. Tên test theo khuôn \texttt{test\_<hàm>\_<tình huống>}; phần phân tích/biểu đồ có thêm kiểm thử độ bền vững cho \texttt{do\_ben\_vung} (bỏ 2026, bỏ ORCL, bỏ ORCL+TXN) và hình một panel có hồi quy.
-
-Ca biên: nạp thử hai mã cùng CIK, CIK không hợp lệ, thiếu tệp/cột; làm sạch thử bảng rỗng/thiếu cột, mẫu tính tay (2 thiếu, 2 trùng, 2 sai kiểu, 18 chuẩn hóa), năm 53 tuần, ngày lỗi, ưu tiên \texttt{filed} sớm nhất rồi thứ tự thẻ; phân tích kiểm tra CapEx mẫu ($1128/16675 \times 100 \approx 6{,}76\%$), hạng bằng nhau Spearman; vẽ hình kiểm tra PNG 150 dpi, EFTS không cộng lặp; lệnh chạy kiểm tra \texttt{tat-ca} nạp EFTS một lần. Lần chạy gần nhất (\texttt{nhat\_ky.log}: 28/12/2026 02:19:56--02:20:09, thoát 0) ghi 13,63 giây, đầu ra hai CSV, bốn hình PNG, trùng khớp Mục~\ref{sec:ket-qua} (độ nhạy bỏ 2026 tại đó).
