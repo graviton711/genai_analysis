@@ -36,7 +36,7 @@ python chay.py --giai-doan bieu-do
 pytest -q
 ```
 
-Dữ liệu thô đã nằm sẵn trong kho Git tại `data/raw/` (`facts/` 44 tệp, `efts/` 44 tệp và `sp500_constituents.csv` — xem mục `Nguon du lieu` ở trên), clone kho về là chạy được ngay, không cần tải lại trước khi chạy. Nếu cần lấy lại từ nguồn, tải SEC EDGAR XBRL Company Facts và EFTS theo đường dẫn ở bảng `Nguon du lieu` (mục trên), còn danh mục S&P 500 từ `https://github.com/datasets/s-and-p-500-companies`, rồi đặt đúng đường dẫn khai báo trong `cau_hinh.yaml`. Xóa sạch `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại lệnh `--giai-doan tat-ca` (không cần mạng) phải tái tạo đầy đủ đầu ra trong dưới 5 phút (lần chạy gần nhất: 18,89 giây, 17:25:39–17:25:58 ngày 28/12/2026 trong `ket_qua/nhat_ky.log`; `thoi_gian_chay_giay` = 18,89 trong `ket_qua/tom_tat.json`). Giai đoạn `bieu-do` đọc bảng sạch `data/processed/du_lieu_sach.csv` và dữ liệu EFTS `data/raw/efts/`; khi chạy `tat-ca`, EFTS được nạp một lần và dùng chung cho cả `nap` lẫn `bieu-do`.
+Dữ liệu thô đã nằm sẵn trong kho Git tại `data/raw/` (`facts/` 44 tệp, `efts/` 44 tệp và `sp500_constituents.csv` — xem mục `Nguon du lieu` ở trên), clone kho về là chạy được ngay, không cần tải lại trước khi chạy. Nếu cần lấy lại từ nguồn, tải SEC EDGAR XBRL Company Facts và EFTS theo đường dẫn ở bảng `Nguon du lieu` (mục trên), còn danh mục S&P 500 từ `https://github.com/datasets/s-and-p-500-companies`, rồi đặt đúng đường dẫn khai báo trong `cau_hinh.yaml`. Xóa sạch `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại lệnh `--giai-doan tat-ca` (không cần mạng) phải tái tạo đầy đủ đầu ra trong dưới 5 phút (lần chạy gần nhất: 16,07 giây, 28/12/2026 17:54:49–17:55:05 trong `ket_qua/nhat_ky.log`; `thoi_gian_chay_giay` = 16,07 trong `ket_qua/tom_tat.json`). Giai đoạn `bieu-do` đọc bảng sạch `data/processed/du_lieu_sach.csv` và dữ liệu EFTS `data/raw/efts/`; khi chạy `tat-ca`, EFTS được nạp một lần và dùng chung cho cả `nap` lẫn `bieu-do`.
 
 Notebook EDA trước tiền xử lý: `notebooks/1.0-khao-sat-ban-dau.ipynb` là khảo sát dữ liệu ban đầu (EDA) thực hiện trước bước làm sạch — nó chỉ đọc `data/raw/` và `cau_hinh.yaml` (không đọc `data/interim/`, `data/processed/` hay `ket_qua/`), giữ nguyên bản ghi nguồn và chỉ dùng bảng đếm/cột tạm để kiểm tra chất lượng. Mở notebook bằng Jupyter hoặc VS Code (kernel Python 3) rồi chạy toàn bộ các ô tuần tự từ đầu.
 
@@ -46,7 +46,7 @@ Sau khi thêm hoặc cập nhật thư viện, ghim lại phiên bản chính x�
 pip freeze > requirements.txt
 ```
 
-Sản phẩm báo cáo (`tai_lieu/BAO_CAO.pdf`, 14 trang) và trình chiếu (`tai_lieu/SLIDE.pdf`, 10 trang) nằm trực tiếp trong `tai_lieu/` theo đúng cấu trúc kho bắt buộc.
+Sản phẩm báo cáo (`tai_lieu/BAO_CAO.pdf`, 22 trang (12 trang thân bài)) và trình chiếu (`tai_lieu/SLIDE.pdf`, 10 trang) nằm trực tiếp trong `tai_lieu/` theo đúng cấu trúc kho bắt buộc.
 
 ## Cau truc thu muc
 
@@ -97,7 +97,7 @@ GenAI_Analysis_SP500/
 
 ## Danh sach lop
 
-*(Trạng thái trên `main` (28/12/2026, 60 commit): đã cài đặt đầy đủ `CauHinh`, `lop_co_so.py`, `nap.py`, `lam_sach.py`, `phan_tich.py`, `bieu_do.py`, `__init__.py`, `chay.py`; 6 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py`, `tests/test_cau_hinh.py` (tổng 82 trường hợp kiểm thử từ 80 hàm test, 82 passed); cùng `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tai_lieu/tu_dien_du_lieu.md`.)*
+*(Trạng thái trên `main` (28/12/2026, 62 commit): đã cài đặt đầy đủ `CauHinh`, `lop_co_so.py`, `nap.py`, `lam_sach.py`, `phan_tich.py`, `bieu_do.py`, `__init__.py`, `chay.py`; 6 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py`, `tests/test_cau_hinh.py` (tổng 82 trường hợp kiểm thử từ 80 hàm test, 82 passed); cùng `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tai_lieu/tu_dien_du_lieu.md`.)*
 
 | Lớp | Tệp | Trách nhiệm |
 | --- | --- | --- |

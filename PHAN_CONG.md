@@ -2,15 +2,15 @@
 
 ## 1. Bảng phân công
 
-*(Cập nhật ngày 28/12/2026: cột số commit khớp `git shortlog -sn main` (60 commit, đã tính cả commit chốt này và chú giải Hình 2); mỗi thành viên đều đạt ≥ 10 commit.)*
+*(Cập nhật ngày 28/12/2026: cột số commit khớp `git shortlog -sn main` (62 commit, đã tính cả commit chốt này); mỗi thành viên đều đạt ≥ 10 commit.)*
 
 | MSSV | Họ tên | Các mô-đun và lớp phụ trách | Số commit |
 | --- | --- | --- | --- |
-| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py`, `tests/test_chay.py`, `pyproject.toml`, `tai_lieu/BAO_CAO.pdf` | 28 |
+| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py`, `tests/test_chay.py`, `pyproject.toml`, `tai_lieu/BAO_CAO.pdf` | 29 |
 | 25280021 | Trần Đăng Khoa | `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md` | 10 |
-| 25280097 | Vũ Tuấn Đạt | `phan_tich.py` (`BoPhanTich`, `tong_hop`, `tra_loi_cau_hoi`), `bieu_do.py` (`BoVeBieuDo`, `ve_bieu_do`), `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb` | 22 |
+| 25280097 | Vũ Tuấn Đạt | `phan_tich.py` (`BoPhanTich`, `tong_hop`, `tra_loi_cau_hoi`), `bieu_do.py` (`BoVeBieuDo`, `ve_bieu_do`), `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb` | 23 |
 
-> Cột số commit đếm theo lịch sử Git trên `main` = 60 commit (đã tính cả commit chốt này và chú giải Hình 2). `git shortlog -sn main` hiện riêng 5 danh tính; ánh xạ về ba thành viên: `graviton711` 26 + `Shan` 2 (2 merge commit `01a52b4`, `2c4a0df`) → Sơn 28; `Vu Tuan Dat` 1 + `chokople` 21 (cùng email `datvubsn@gmail.com`) → Đạt 22; `TKhoa1979` 10 → Khoa 10. Cả 3 thành viên đều đạt mốc tối thiểu 10 commit.
+> Cột số commit đếm theo lịch sử Git trên `main` = 62 commit (đã tính cả commit chốt này). `git shortlog -sn main` hiện riêng 5 danh tính; ánh xạ về ba thành viên: `graviton711` 27 + `Shan` 2 (2 merge commit `01a52b4`, `2c4a0df`) → Sơn 29; `Vu Tuan Dat` 1 + `chokople` 22 (cùng email `datvubsn@gmail.com`) → Đạt 23; `TKhoa1979` 10 → Khoa 10. Cả 3 thành viên đều đạt mốc tối thiểu 10 commit.
 
 ## 2. Luồng xử lý toàn hệ thống
 
@@ -150,7 +150,7 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame: ...
 # Hàm vỏ mỏng công khai (không ghi tệp): nhận thư mục thì gọi BoHopNhatNguon, nhận tệp lẻ thì gọi lớp con tương ứng
 ```
 
-Ngoài ra, các mô-đun `src/sec_genai/cau_hinh.py`, `src/sec_genai/lop_co_so.py`, `src/sec_genai/nap.py`, `src/sec_genai/lam_sach.py`, `src/sec_genai/phan_tich.py`, `src/sec_genai/bieu_do.py`, `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai, nạp lười từng hàm), `chay.py` (nạp EFTS một lần trong `tat-ca`), 6 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py`, `tests/test_cau_hinh.py` (82 trường hợp kiểm thử từ 80 hàm test), `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tai_lieu/tu_dien_du_lieu.md` (bản mở rộng 116 dòng, quy tắc `filed` sớm nhất rồi thứ tự tag trong `cau_hinh.yaml`) đã có đầy đủ trên `main` ngày 27–28/12/2026.
+Ngoài ra, các mô-đun `src/sec_genai/cau_hinh.py`, `src/sec_genai/lop_co_so.py`, `src/sec_genai/nap.py`, `src/sec_genai/lam_sach.py`, `src/sec_genai/phan_tich.py`, `src/sec_genai/bieu_do.py`, `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai, nhập trực tiếp 6 hàm này), `chay.py` (nạp EFTS một lần trong `tat-ca`), 6 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py`, `tests/test_cau_hinh.py` (82 trường hợp kiểm thử từ 80 hàm test), `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tai_lieu/tu_dien_du_lieu.md` (bản mở rộng 116 dòng, quy tắc `filed` sớm nhất rồi thứ tự tag trong `cau_hinh.yaml`) đã có đầy đủ trên `main` ngày 27–28/12/2026.
 
 ### 4.2 Trần Đăng Khoa (`25280021`)
 
@@ -158,8 +158,8 @@ Phụ trách làm sạch 4 nhóm khuyết tật XBRL, thống kê trước/sau v
 
 ```python
 # src/sec_genai/lam_sach.py
-class BoLamSach:  # Quan hệ chứa: nhận CauHinh qua __init__
-    def __init__(self, cau_hinh: CauHinh) -> None: ...
+class BoLamSach:  # Quan hệ chứa: nhận CauHinh tùy chọn qua __init__
+    def __init__(self, cau_hinh: CauHinh | None = None) -> None: ...
 
     def xu_ly(self, df: pd.DataFrame) -> pd.DataFrame: ...
     # Chạy đủ 5 bước làm sạch trên bản sao df.copy() (không sửa df gốc, gọi 2 lần ra kết quả như nhau)
@@ -181,7 +181,7 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
 
 Thứ tự 5 bước trong `BoLamSach.xu_ly`: (1) kiểm tra bảng rỗng / thiếu cột / cột giá trị toàn thiếu; (2) ép kiểu ngày & số, loại ngày lỗi ngoài `[2017, 2026]` như `2199-12-31`; (3) chuẩn hóa `unit` về chữ thường (`usd`) và ánh xạ tag XBRL về 4 tên chuẩn (`revenue`, `rd`, `capex`, `net_income`); (4) loại dòng thiếu `start/end/val`, lọc `form == "10-K"` dài `330–385` ngày, gán `nam_tai_chinh` theo ngày giữa kỳ và chia `giai_doan` (`2018-2022`, `2023-2026`); (5) khử trùng theo `(cik, chi_tieu, nam_tai_chinh)`: lấy bản nộp đầu tiên (`filed` sớm nhất) trước, rồi ưu tiên tag theo thứ tự trong `anh_xa_tag` của `cau_hinh.yaml` (tag đứng trước ưu tiên hơn, tức `uu_tien` nhỏ hơn thắng).
 
-Trong `tests/test_lam_sach.py` (chạy trên `tests/du_lieu_mau/mau_hop_nhat_tho.csv`), viết tối thiểu 6 test: đủ 3 ca biên bắt buộc (`test_lam_sach_bang_rong`, `test_lam_sach_thieu_cot`, `test_lam_sach_cot_toan_thieu` dùng `pytest.raises`), kiểm tra bất biến đầu vào, xử lý năm 53 tuần / ngày `2199-12-31`, và **kiểm thử bất biến** so sánh `thong_ke_lam_sach` với đáp số tính tay. Hiện `tests/test_lam_sach.py` có 12 test.
+Trong `tests/test_lam_sach.py` (chạy trên `tests/du_lieu_mau/mau_hop_nhat_tho.csv`), viết tối thiểu 6 test: đủ 3 ca biên bắt buộc (`test_lam_sach_bang_rong`, `test_lam_sach_thieu_cot`, `test_lam_sach_cot_toan_thieu` dùng `pytest.raises`), kiểm tra bất biến đầu vào, xử lý năm 53 tuần / ngày `2199-12-31`, và **kiểm thử bất biến** so sánh `thong_ke_lam_sach` với đáp số tính tay. Hiện `tests/test_lam_sach.py` có 14 test.
 
 ### 4.3 Vũ Tuấn Đạt (`25280097`)
 
@@ -189,8 +189,8 @@ Phụ trách tính chỉ số tài chính bằng NumPy/pandas, tổng hợp kế
 
 ```python
 # src/sec_genai/phan_tich.py
-class BoPhanTich:  # Quan hệ chứa: nhận CauHinh qua __init__
-    def __init__(self, cau_hinh: CauHinh) -> None: ...
+class BoPhanTich:  # Quan hệ chứa: nhận CauHinh tùy chọn qua __init__
+    def __init__(self, cau_hinh: CauHinh | None = None) -> None: ...
 
     def tinh_chi_so_nam(self, df: pd.DataFrame) -> pd.DataFrame: ...
     # Xoay bảng về 1 dòng/(cik, nam_tai_chinh), tính vector hóa capex_pct, rd_pct, bien_ln_pct, tang_truong_dt_pct
