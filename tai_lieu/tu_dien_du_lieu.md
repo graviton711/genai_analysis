@@ -2,6 +2,10 @@
 
 Tài liệu này mô tả cấu trúc dữ liệu trước và sau bước làm sạch trong pipeline `sec_genai`, các bảng ánh xạ chuẩn hóa từ `cau_hinh.yaml` và quy tắc xử lý 4 nhóm khuyết tật dữ liệu SEC XBRL.
 
+## Giấy phép nguồn
+
+Dữ liệu SEC EDGAR (Company Facts, EFTS) là *public information* theo chính sách Website Dissemination của SEC: thông tin trên `sec.gov` được tự do sao chép và phân phối lại, trừ con dấu/biểu trưng của SEC và nhãn hiệu EDGAR. Danh mục S&P 500 trong `data/raw/sp500_constituents.csv` (bộ dữ liệu `datasets/s-and-p-500-companies`, dẫn từ Wikipedia) dùng giấy phép CC BY-SA 4.0 — bắt buộc ghi công và chia sẻ các bản phái sinh cùng giấy phép; `S&P 500®` là nhãn hiệu của S&P Dow Jones Indices LLC.
+
 ---
 
 ## 1. Tổng quan nguồn dữ liệu & đường dẫn

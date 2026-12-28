@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from sec_genai.cau_hinh import CauHinh
-from sec_genai.lop_co_so import LoiDuLieuError, ThieuCotError
+from .cau_hinh import CauHinh
+from .lop_co_so import LoiDuLieuError, ThieuCotError
 
 DUONG_DAN_CAU_HINH = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
 

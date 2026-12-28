@@ -2,15 +2,15 @@
 
 ## 1. Bảng phân công
 
-*(Cập nhật ngày 28/12/2026: cột số commit khớp `git shortlog -sn main` (59 commit, đã tính cả commit chốt này và chú giải Hình 2); mỗi thành viên đều đạt ≥ 10 commit.)*
+*(Cập nhật ngày 28/12/2026: cột số commit khớp `git shortlog -sn main` (60 commit, đã tính cả commit chốt này và chú giải Hình 2); mỗi thành viên đều đạt ≥ 10 commit.)*
 
 | MSSV | Họ tên | Các mô-đun và lớp phụ trách | Số commit |
 | --- | --- | --- | --- |
-| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py`, `tests/test_chay.py`, `pyproject.toml`, `tai_lieu/BAO_CAO.pdf` | 27 |
+| 25280041 | Phan Đặng Thái Sơn | `cau_hinh.yaml`, `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, `LoiDuAnError`), `nap.py` (`NapSecFacts`, `NapSecEfts`, `NapSp500Csv`, `BoHopNhatNguon`, `nap_du_lieu`), `__init__.py`, `chay.py`, `tests/test_nap.py`, `tests/test_chay.py`, `pyproject.toml`, `tai_lieu/BAO_CAO.pdf` | 28 |
 | 25280021 | Trần Đăng Khoa | `lam_sach.py` (`BoLamSach`, `lam_sach`, `thong_ke_lam_sach`), `tests/test_lam_sach.py`, `tai_lieu/tu_dien_du_lieu.md` | 10 |
 | 25280097 | Vũ Tuấn Đạt | `phan_tich.py` (`BoPhanTich`, `tong_hop`, `tra_loi_cau_hoi`), `bieu_do.py` (`BoVeBieuDo`, `ve_bieu_do`), `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `notebooks/1.0-khao-sat-ban-dau.ipynb` | 22 |
 
-> Cột số commit đếm bằng `git shortlog -sn main` = 59 commit trên `main` (đã tính cả commit chốt này và chú giải Hình 2). Ánh xạ danh tính: `graviton711` 25 + `Shan` 2 (2 merge commit `01a52b4`, `2c4a0df`) → Sơn 27; `Vu Tuan Dat` 1 + `chokople` 21 (cùng email `datvubsn@gmail.com`) → Đạt 22; `TKhoa1979` 10 → Khoa 10. Cả 3 thành viên đều đạt mốc tối thiểu 10 commit.
+> Cột số commit đếm theo lịch sử Git trên `main` = 60 commit (đã tính cả commit chốt này và chú giải Hình 2). `git shortlog -sn main` hiện riêng 5 danh tính; ánh xạ về ba thành viên: `graviton711` 26 + `Shan` 2 (2 merge commit `01a52b4`, `2c4a0df`) → Sơn 28; `Vu Tuan Dat` 1 + `chokople` 21 (cùng email `datvubsn@gmail.com`) → Đạt 22; `TKhoa1979` 10 → Khoa 10. Cả 3 thành viên đều đạt mốc tối thiểu 10 commit.
 
 ## 2. Luồng xử lý toàn hệ thống
 
@@ -150,7 +150,7 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame: ...
 # Hàm vỏ mỏng công khai (không ghi tệp): nhận thư mục thì gọi BoHopNhatNguon, nhận tệp lẻ thì gọi lớp con tương ứng
 ```
 
-Ngoài ra, các mô-đun `src/sec_genai/cau_hinh.py`, `src/sec_genai/lop_co_so.py`, `src/sec_genai/nap.py`, `src/sec_genai/lam_sach.py`, `src/sec_genai/phan_tich.py`, `src/sec_genai/bieu_do.py`, `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai, nạp lười từng hàm), `chay.py` (nạp EFTS một lần trong `tat-ca`), 6 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py`, `tests/test_cau_hinh.py` (82 trường hợp kiểm thử từ 80 hàm test), `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tai_lieu/tu_dien_du_lieu.md` (bản mở rộng 112 dòng, quy tắc `filed` sớm nhất rồi thứ tự tag trong `cau_hinh.yaml`) đã có đầy đủ trên `main` ngày 27–28/12/2026.
+Ngoài ra, các mô-đun `src/sec_genai/cau_hinh.py`, `src/sec_genai/lop_co_so.py`, `src/sec_genai/nap.py`, `src/sec_genai/lam_sach.py`, `src/sec_genai/phan_tich.py`, `src/sec_genai/bieu_do.py`, `src/sec_genai/__init__.py` (xuất đúng 6 hàm công khai, nạp lười từng hàm), `chay.py` (nạp EFTS một lần trong `tat-ca`), 6 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py`, `tests/test_cau_hinh.py` (82 trường hợp kiểm thử từ 80 hàm test), `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tai_lieu/tu_dien_du_lieu.md` (bản mở rộng 116 dòng, quy tắc `filed` sớm nhất rồi thứ tự tag trong `cau_hinh.yaml`) đã có đầy đủ trên `main` ngày 27–28/12/2026.
 
 ### 4.2 Trần Đăng Khoa (`25280021`)
 

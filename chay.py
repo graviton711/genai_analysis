@@ -304,7 +304,8 @@ def _chay_nap(
         so_dong_bo_qua_efts: so hit bo qua ghi nhan khi tai bang EFTS san.
 
     Tra ve:
-        Tu dien gom so_dong_vao, so_dong_ra va so_dong_loai thuc te.
+        Tu dien gom so_dong_vao (= so_dong_ra + so_dong_loai), so_dong_ra,
+        so_dong_loai va so_dong_loai_chi_tiet (facts, efts, sp500_cik_trung).
 
     Ngoai le:
         LoiDuLieuError: khi nguon tho thieu hoac sai cau truc, ke ca loi doc
@@ -316,33 +317,46 @@ def _chay_nap(
     bat_dau = time.perf_counter()
     LOGGER.info("Bat dau giai doan nap")
     thu_muc_raw = _lay_duong_dan(cau_hinh, "raw")
+    bo_nap_facts = NapSecFacts(cau_hinh)
+    bo_nap_sp500 = NapSp500Csv()
     if ho_so is None:
         bo_nap_efts: Any = NapSecEfts(cau_hinh)
     else:
         bo_nap_efts = _NapEftsDaTai(ho_so, so_dong_bo_qua_efts)
     bo_hop_nhat = BoHopNhatNguon(
         cau_hinh,
-        NapSecFacts(cau_hinh),
+        bo_nap_facts,
         bo_nap_efts,
-        NapSp500Csv(),
+        bo_nap_sp500,
     )
     df = bo_hop_nhat.hop_nhat(thu_muc_raw)
     duong_dan_ra = _lay_duong_dan(cau_hinh, "interim_hop_nhat")
     _ghi_csv(df, duong_dan_ra)
     thoi_gian = time.perf_counter() - bat_dau
     so_dong_loai = int(bo_hop_nhat.so_dong_bo_qua)
+    so_fact = int(bo_nap_facts.so_dong_bo_qua)
+    so_eft = int(getattr(bo_nap_efts, "so_dong_bo_qua", 0))
+    so_sp500 = int(bo_nap_sp500.so_dong_bo_qua)
+    so_dong_loai_chi_tiet = {
+        "facts": so_fact,
+        "efts": so_eft,
+        "sp500_cik_trung": so_dong_loai - so_fact - so_eft - so_sp500,
+    }
+    so_dong_ra = len(df)
+    so_dong_vao = so_dong_ra + so_dong_loai
     LOGGER.info(
         "Xong giai doan nap: tep_ra=%s, so_dong_vao=%d, so_dong_ra=%d, "
-        "so_dong_loai=%d, "
+        "so_dong_loai=%d, so_dong_loai_chi_tiet=%s, "
         "ly_do='bo qua dong ngoai mien/loai bieu mau, trung adsh va "
         "CIK trung', thoi_gian=%.2fs",
-        _duong_dan_tuong_doi(duong_dan_ra), len(df), len(df),
-        so_dong_loai, thoi_gian,
+        _duong_dan_tuong_doi(duong_dan_ra), so_dong_vao, so_dong_ra,
+        so_dong_loai, so_dong_loai_chi_tiet, thoi_gian,
     )
     return {
-        "so_dong_vao": len(df),
-        "so_dong_ra": len(df),
+        "so_dong_vao": so_dong_vao,
+        "so_dong_ra": so_dong_ra,
         "so_dong_loai": so_dong_loai,
+        "so_dong_loai_chi_tiet": so_dong_loai_chi_tiet,
     }
 
 

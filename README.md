@@ -9,9 +9,11 @@
 
 | Nguồn | Đường dẫn | Giấy phép | Ghi chú |
 | --- | --- | --- | --- |
-| SEC EDGAR XBRL Company Facts API | `data/raw/facts/CIK*.json` ([Tài liệu API](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)) | Public Domain (US Government) | JSON lồng sâu, tải không cần API key (bắt buộc header `User-Agent`), `172,31 MiB` cho **44 doanh nghiệp** (44 tệp, lớn nhất `CSCO` `5,95 MiB`), tải về trong tháng 11/2026. |
-| SEC EDGAR Full-Text Search (EFTS) API | `data/raw/efts/*.json` ([Cổng tìm kiếm EFTS](https://www.sec.gov/edgar/search/)) | Public Domain (US Government) | REST API phân trang (`efts.sec.gov/LATEST/search-index`), lưu bộ đệm cục bộ `0,26 MiB` (44 tệp) vào `data/raw/efts/` để chạy offline. Đếm hồ sơ: 395 hit thô → khử trùng 33 dòng trùng theo `adsh` còn 362 hồ sơ duy nhất → lọc biểu mẫu (bỏ 1 hồ sơ `10-K/A`) và giai đoạn 2023–2026 (bỏ 4 hồ sơ năm 2022) còn **357 hồ sơ**. Truy vấn dùng `lte=2026-11-23` cho 28 doanh nghiệp và `lte=2026-11-25` cho 16 doanh nghiệp. |
-| S&P 500 Companies GICS Constituents | `data/raw/sp500_constituents.csv` ([Kho nguồn](https://github.com/datasets/s-and-p-500-companies)) | ODC-PDDL / Public Domain | CSV 503 dòng, 8 cột (`Symbol`, `GICS Sector`, `GICS Sub-Industry`, `CIK`...), ghép với dữ liệu SEC qua khóa `CIK` (lọc 44 mã chia đều 4 nhóm × 11 DN). Ba cặp CIK trùng do cổ phiếu đa hạng: `GOOG`/`GOOGL`, `FOXA`/`FOX`, `NWSA`/`NWS` (chỉ Alphabet trong mẫu 44). |
+| SEC EDGAR XBRL Company Facts API | `data/raw/facts/CIK*.json` ([Tài liệu API](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)) | Public information (chính sách Website Dissemination của SEC; tự do sao chép/phân phối lại) | JSON lồng sâu, tải không cần API key (bắt buộc header `User-Agent`), `172,31 MiB` cho **44 doanh nghiệp** (44 tệp, lớn nhất `CSCO` `5,95 MiB`), tải về trong tháng 11/2026. |
+| SEC EDGAR Full-Text Search (EFTS) API | `data/raw/efts/*.json` ([Cổng tìm kiếm EFTS](https://www.sec.gov/edgar/search/)) | Public information (chính sách Website Dissemination của SEC; tự do sao chép/phân phối lại) | REST API phân trang (`efts.sec.gov/LATEST/search-index`), lưu bộ đệm cục bộ `0,26 MiB` (44 tệp) vào `data/raw/efts/` để chạy offline. Đếm hồ sơ: 395 hit thô → khử trùng 33 dòng trùng theo `adsh` còn 362 hồ sơ duy nhất → lọc biểu mẫu (bỏ 1 hồ sơ `10-K/A`) và giai đoạn 2023–2026 (bỏ 4 hồ sơ năm 2022) còn **357 hồ sơ**. Truy vấn dùng `lte=2026-11-23` cho 28 doanh nghiệp và `lte=2026-11-25` cho 16 doanh nghiệp. |
+| S&P 500 Companies GICS Constituents | `data/raw/sp500_constituents.csv` ([Kho nguồn](https://github.com/datasets/s-and-p-500-companies)) | CC BY-SA 4.0 (dẫn từ Wikipedia; ghi công và chia sẻ cùng giấy phép) | CSV 503 dòng, 8 cột (`Symbol`, `GICS Sector`, `GICS Sub-Industry`, `CIK`...), ghép với dữ liệu SEC qua khóa `CIK` (lọc 44 mã chia đều 4 nhóm × 11 DN). Ba cặp CIK trùng do cổ phiếu đa hạng: `GOOG`/`GOOGL`, `FOXA`/`FOX`, `NWSA`/`NWS` (chỉ Alphabet trong mẫu 44). |
+
+Lưu ý giấy phép: quyền sao chép/phân phối lại dữ liệu SEC không bao gồm con dấu và biểu trưng của SEC hay nhãn hiệu EDGAR; `S&P 500®` là nhãn hiệu của S&P Dow Jones Indices LLC.
 
 ## Cach chay
 
@@ -34,7 +36,7 @@ python chay.py --giai-doan bieu-do
 pytest -q
 ```
 
-Dữ liệu thô đã có sẵn cục bộ trong `data/raw/` (`facts/` 44 tệp, `efts/` 44 tệp và `sp500_constituents.csv`), không cần tải lại trước khi chạy. Nếu cần lấy lại từ nguồn, tải SEC EDGAR XBRL Company Facts và EFTS theo đường dẫn ở bảng `Nguon du lieu` (mục trên), còn danh mục S&P 500 từ `https://github.com/datasets/s-and-p-500-companies`, rồi đặt đúng đường dẫn khai báo trong `cau_hinh.yaml`. Xóa sạch `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại lệnh `--giai-doan tat-ca` (không cần mạng) phải tái tạo đầy đủ đầu ra trong dưới 5 phút (lần chạy gần nhất: 13,63 giây trong `ket_qua/nhat_ky.log` ngày 28/12/2026). Giai đoạn `bieu-do` đọc bảng sạch `data/processed/du_lieu_sach.csv` và dữ liệu EFTS `data/raw/efts/`; khi chạy `tat-ca`, EFTS được nạp một lần và dùng chung cho cả `nap` lẫn `bieu-do`.
+Dữ liệu thô đã nằm sẵn trong kho Git tại `data/raw/` (`facts/` 44 tệp, `efts/` 44 tệp và `sp500_constituents.csv` — xem mục `Nguon du lieu` ở trên), clone kho về là chạy được ngay, không cần tải lại trước khi chạy. Nếu cần lấy lại từ nguồn, tải SEC EDGAR XBRL Company Facts và EFTS theo đường dẫn ở bảng `Nguon du lieu` (mục trên), còn danh mục S&P 500 từ `https://github.com/datasets/s-and-p-500-companies`, rồi đặt đúng đường dẫn khai báo trong `cau_hinh.yaml`. Xóa sạch `data/interim/`, `data/processed/`, `ket_qua/` rồi chạy lại lệnh `--giai-doan tat-ca` (không cần mạng) phải tái tạo đầy đủ đầu ra trong dưới 5 phút (lần chạy gần nhất: 18,89 giây, 17:25:39–17:25:58 ngày 28/12/2026 trong `ket_qua/nhat_ky.log`; `thoi_gian_chay_giay` = 18,89 trong `ket_qua/tom_tat.json`). Giai đoạn `bieu-do` đọc bảng sạch `data/processed/du_lieu_sach.csv` và dữ liệu EFTS `data/raw/efts/`; khi chạy `tat-ca`, EFTS được nạp một lần và dùng chung cho cả `nap` lẫn `bieu-do`.
 
 Notebook EDA trước tiền xử lý: `notebooks/1.0-khao-sat-ban-dau.ipynb` là khảo sát dữ liệu ban đầu (EDA) thực hiện trước bước làm sạch — nó chỉ đọc `data/raw/` và `cau_hinh.yaml` (không đọc `data/interim/`, `data/processed/` hay `ket_qua/`), giữ nguyên bản ghi nguồn và chỉ dùng bảng đếm/cột tạm để kiểm tra chất lượng. Mở notebook bằng Jupyter hoặc VS Code (kernel Python 3) rồi chạy toàn bộ các ô tuần tự từ đầu.
 
@@ -51,6 +53,7 @@ Sản phẩm báo cáo (`tai_lieu/BAO_CAO.pdf`, 14 trang) và trình chiếu (`t
 ```text
 GenAI_Analysis_SP500/
 |-- README.md
+|-- DUONG_DAN_KHO.txt
 |-- PHAN_CONG.md
 |-- requirements.txt
 |-- cau_hinh.yaml
@@ -94,7 +97,7 @@ GenAI_Analysis_SP500/
 
 ## Danh sach lop
 
-*(Trạng thái trên `main` (28/12/2026, 59 commit): đã cài đặt đầy đủ `CauHinh`, `lop_co_so.py`, `nap.py`, `lam_sach.py`, `phan_tich.py`, `bieu_do.py`, `__init__.py`, `chay.py`; 6 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py`, `tests/test_cau_hinh.py` (tổng 82 trường hợp kiểm thử từ 80 hàm test, 82 passed); cùng `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tai_lieu/tu_dien_du_lieu.md`.)*
+*(Trạng thái trên `main` (28/12/2026, 60 commit): đã cài đặt đầy đủ `CauHinh`, `lop_co_so.py`, `nap.py`, `lam_sach.py`, `phan_tich.py`, `bieu_do.py`, `__init__.py`, `chay.py`; 6 tệp kiểm thử `tests/test_nap.py`, `tests/test_lam_sach.py`, `tests/test_phan_tich.py`, `tests/test_bieu_do.py`, `tests/test_chay.py`, `tests/test_cau_hinh.py` (tổng 82 trường hợp kiểm thử từ 80 hàm test, 82 passed); cùng `notebooks/1.0-khao-sat-ban-dau.ipynb`, `tai_lieu/BAO_CAO.pdf`, `tai_lieu/SLIDE.pdf`, `tai_lieu/tu_dien_du_lieu.md`.)*
 
 | Lớp | Tệp | Trách nhiệm |
 | --- | --- | --- |
@@ -109,9 +112,13 @@ GenAI_Analysis_SP500/
 | `BoPhanTich` | `src/sec_genai/phan_tich.py` | Chứa `CauHinh` để tính các chỉ số tài chính vector hóa bằng NumPy, tổng hợp theo nhóm GICS và tính hệ số tương quan. |
 | `BoVeBieuDo` | `src/sec_genai/bieu_do.py` | Chứa `CauHinh` để dựng và xuất 4 biểu đồ `.png` (≥ 150 dpi) phục vụ trực tiếp hai câu hỏi phân tích. |
 
+Ngoài các lớp công khai trên, `chay.py` còn có lớp riêng tư `_NapEftsDaTai` (bộ bọc bộ đệm EFTS đã tải) để dùng lại bảng EFTS đã nạp một lần cho cả giai đoạn `nap` lẫn `bieu-do` mà không đọc lại thư mục EFTS hay thay đổi API công khai của `sec_genai.nap`.
+
 ## Quyet dinh lam sach du lieu
 
 *(Các số liệu trước làm sạch dưới đây đo trực tiếp từ dữ liệu thô `data/raw/` của **44 doanh nghiệp S&P 500** trên **681.518 dòng XBRL** từ năm 2017; sau làm sạch còn **1.425 dòng** trên **359 company-year** của **44 doanh nghiệp**, khớp `ket_qua/tom_tat.json`. Chuỗi kiểm chứng theo thứ tự mã chạy: 681.518 → 666.932 (ép kiểu/lọc ngày lỗi) → 23.552 (giữ `unit=usd` + ánh xạ 4 thẻ) → 4.326 (chỉ 10-K, kỳ 330–385 ngày, năm tài chính 2018–2026) → 1.425 (khử trùng).)*
+
+Thống kê `thong_ke_lam_sach` của lần chạy cuối (`ket_qua/tom_tat.json`, `ket_qua/nhat_ky.log`): `gia_tri_thieu` 282785, `ban_ghi_trung` 2901, `kieu_sai` 14586, `danh_muc_chuan_hoa` 616272. Con số 317.252 ở bảng dưới là số dòng trùng đo trên dữ liệu thô theo khóa 5 cột `(cik, tag, unit, start, end)` trước khi lọc, còn 2901 là số dòng trùng bị loại ở bước khử trùng cuối trên khóa `(cik, chi_tieu, nam_tai_chinh)` sau khi các bước ép kiểu, chuẩn hóa đơn vị/tag, lọc biểu mẫu 10-K và kỳ báo cáo đã thu bảng xuống còn 4.326 dòng.
 
 | Khuyết tật gặp phải | Cách xử lý | Lý do chọn cách đó |
 | --- | --- | --- |

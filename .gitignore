@@ -1,4 +1,5 @@
 .venv
+# data/raw luon nam tren Git theo thong bao nop bai 19/12/2026 (uu tien hon quy tac ignore data/ trong de bai cu)
 data/*
 !data/raw/
 !data/external/
