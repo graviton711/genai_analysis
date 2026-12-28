@@ -12,6 +12,27 @@ from .lop_co_so import BoNapDuLieu, LoiDuLieuError
 LOGGER = logging.getLogger(__name__)
 
 
+def _tep_tuong_doi_de_log(duong_dan: Path) -> str:
+    """Đổi đường dẫn thành dạng tương đối từ gốc kho để ghi nhật ký.
+
+    Tham số:
+        duong_dan: Đường dẫn tệp/thư mục cần ghi log.
+
+    Trả về:
+        Đường dẫn tương đối dùng dấu '/' khi nằm trong gốc kho; nếu nằm
+        ngoài gốc kho (ví dụ thư mục tạm khi kiểm thử) chỉ trả tên tệp,
+        để nhật ký không chứa đường dẫn tuyệt đối.
+    """
+    duong_dan = Path(duong_dan)
+    if not duong_dan.is_absolute():
+        return duong_dan.as_posix()
+    goc = Path(__file__).resolve().parents[2]
+    try:
+        return duong_dan.resolve().relative_to(goc).as_posix()
+    except ValueError:
+        return duong_dan.name
+
+
 def _cau_hinh_mac_dinh() -> CauHinh:
     """Doc cau_hinh.yaml o thu muc goc kho dua tren vi tri tep hien tai.
 
@@ -25,7 +46,18 @@ def _cau_hinh_mac_dinh() -> CauHinh:
 
 
 class NapSecFacts(BoNapDuLieu):
-    """Doc va lam phang cac tep JSON companyfacts (nhanh us-gaap) cua SEC EDGAR."""
+    """Doc va lam phang cac tep JSON companyfacts (nhanh us-gaap) cua SEC EDGAR.
+
+    Tham so:
+        cau_hinh: Cau hinh chua cac moc nam hop le; mac dinh doc
+            cau_hinh.yaml o goc kho.
+
+    Tra ve:
+        The hien NapSecFacts dung duoc bang `nap` va `chuan_hoa_cik`.
+
+    Ngoai le:
+        LoiCauHinhError: khi cau hinh mac dinh thieu khoa bat buoc.
+    """
 
     COT_RA = [
         "cik", "symbol_tep", "tag", "unit", "form", "fy", "fp",
@@ -129,7 +161,18 @@ class NapSecFacts(BoNapDuLieu):
 
 
 class NapSecEfts(BoNapDuLieu):
-    """Doc bo dem JSON ket qua SEC EFTS va dem ho so nhac GenAI theo (cik, nam nop)."""
+    """Doc bo dem JSON ket qua SEC EFTS va dem ho so nhac GenAI theo (cik, nam).
+
+    Tham so:
+        cau_hinh: Cau hinh chua danh sach loai ho so hop le; mac dinh doc
+            cau_hinh.yaml o goc kho.
+
+    Tra ve:
+        The hien NapSecEfts dung duoc bang `nap` de dem ho so theo nam nop.
+
+    Ngoai le:
+        LoiCauHinhError: khi cau hinh mac dinh thieu khoa bat buoc.
+    """
 
     COT_RA = ["cik", "nam_nop", "so_ho_so_genai_nam"]
 
@@ -205,7 +248,17 @@ class NapSecEfts(BoNapDuLieu):
 
 
 class NapSp500Csv(BoNapDuLieu):
-    """Doc bang danh muc phan nganh GICS cua S&P 500 tu tep CSV."""
+    """Doc bang danh muc phan nganh GICS cua S&P 500 tu tep CSV.
+
+    Tham so:
+        Khong co tham so khoi tao rieng; cac cot bat buoc la thuoc tinh lop.
+
+    Tra ve:
+        The hien NapSp500Csv dung duoc bang `nap` de doc tep danh muc CSV.
+
+    Ngoai le:
+        Khong phat sinh khi khoi tao; loi doc tep do `nap` phat sinh.
+    """
 
     COT_GOC = ["Symbol", "Security", "GICS Sector", "GICS Sub-Industry", "CIK"]
     COT_RA = ["cik", "symbol", "ten_cong_ty", "gics_sector", "gics_sub_industry"]
@@ -243,12 +296,28 @@ class NapSp500Csv(BoNapDuLieu):
             "gics_sector": df["GICS Sector"].astype(str).str.strip(),
             "gics_sub_industry": df["GICS Sub-Industry"].astype(str).str.strip(),
         })
-        LOGGER.info("Nap S&P 500: %d dong tu %s", len(ket_qua), duong_dan)
+        LOGGER.info(
+            "Nap S&P 500: %d dong tu %s",
+            len(ket_qua), _tep_tuong_doi_de_log(duong_dan),
+        )
         return ket_qua[self.COT_RA]
 
 
 class BoHopNhatNguon:
-    """Quan he chua: nap va hop nhat 3 nguon facts, EFTS va S&P 500 GICS."""
+    """Quan he chua: nap va hop nhat 3 nguon facts, EFTS va S&P 500 GICS.
+
+    Tham so:
+        cau_hinh: Cau hinh dung chung chua duong dan tep va danh sach cot.
+        nap_facts: Bo nap du lieu SEC companyfacts.
+        nap_efts: Bo nap du lieu SEC EFTS.
+        nap_sp500: Bo nap du lieu S&P 500 CSV.
+
+    Tra ve:
+        The hien BoHopNhatNguon dung duoc bang `hop_nhat` de ghep ba nguon.
+
+    Ngoai le:
+        Khong phat sinh khi khoi tao; loi nguon do `hop_nhat` phat sinh.
+    """
 
     def __init__(
         self,

@@ -50,7 +50,7 @@ def _gia_lap_duong_dan(tmp_path: Path, monkeypatch, df_sach: pd.DataFrame) -> di
     return bang
 
 
-def test_bieu_do_truyen_ho_so_khong_nap_lai_efts(df_mau, tmp_path, monkeypatch):
+def test_chay_bieu_do_truyen_ho_so_khong_nap_lai_efts(df_mau, tmp_path, monkeypatch):
     """Truyen bang EFTS san thi _chay_bieu_do khong goi NapSecEfts.nap."""
     _gia_lap_duong_dan(tmp_path, monkeypatch, df_mau)
 
@@ -65,7 +65,7 @@ def test_bieu_do_truyen_ho_so_khong_nap_lai_efts(df_mau, tmp_path, monkeypatch):
     assert len(list((tmp_path / "hinh").glob("*.png"))) == 4
 
 
-def test_bieu_do_khong_truyen_ho_so_tu_nap_efts(df_mau, tmp_path, monkeypatch):
+def test_chay_bieu_do_khong_truyen_ho_so_tu_nap_efts(df_mau, tmp_path, monkeypatch):
     """Khong truyen ho_so (chay doc lap) thi _chay_bieu_do tu nap EFTS mot lan."""
     bang = _gia_lap_duong_dan(tmp_path, monkeypatch, df_mau)
     dem: list[Path] = []
@@ -83,7 +83,7 @@ def test_bieu_do_khong_truyen_ho_so_tu_nap_efts(df_mau, tmp_path, monkeypatch):
     assert len(list((tmp_path / "hinh").glob("*.png"))) == 4
 
 
-def test_tat_ca_chi_nap_efts_mot_lan(df_mau, tmp_path, monkeypatch):
+def test_chay_tat_ca_chi_nap_efts_mot_lan(df_mau, tmp_path, monkeypatch):
     """Tat-ca tai EFTS tu tep that dung mot lan, dung chung cho nap va bieu-do."""
     bang = _gia_lap_duong_dan(tmp_path, monkeypatch, df_mau)
     bang["efts"] = THU_MUC_RAW_MAU / "efts"
@@ -125,7 +125,7 @@ def test_tat_ca_chi_nap_efts_mot_lan(df_mau, tmp_path, monkeypatch):
     assert len(list((tmp_path / "hinh").glob("*.png"))) == 4
 
 
-def test_bo_nap_efts_da_tai_tra_ban_sao(tmp_path):
+def test_chay_bo_nap_efts_da_tai_tra_ban_sao(tmp_path):
     """Lop boc noi bo tra ban sao bang da tai, khong doc tep va khong chia se bien doi."""
     bo_nap = chay._NapEftsDaTai(HO_SO_MAU.copy())
 

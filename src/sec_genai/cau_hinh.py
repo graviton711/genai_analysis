@@ -9,7 +9,20 @@ from .lop_co_so import LoiCauHinhError
 
 
 class CauHinh:
-    """Chua toan bo tham so doc tu cau_hinh.yaml."""
+    """Chua toan bo tham so doc tu cau_hinh.yaml.
+
+    Tham so:
+        du_lieu: tu dien chua toan bo khoa cau hinh, do `tu_yaml` kiem tra
+            truoc khi truyen vao ham khoi tao.
+
+    Tra ve:
+        The hien CauHinh cho phep truy cap tham so bang `__getitem__`
+        va so sanh theo noi dung bang `__eq__`.
+
+    Ngoai le:
+        LoiCauHinhError: khi tep cau hinh thieu, YAML sai hoac thieu khoa
+            bat buoc trong luc doc bang `tu_yaml`.
+    """
 
     _KHOA_BAT_BUOC = (
         "duong_dan", "seed", "nam_bat_dau", "nam_ket_thuc",
@@ -25,6 +38,12 @@ class CauHinh:
 
         Tham so:
             du_lieu: tu dien chua toan bo khoa cau hinh.
+
+        Tra ve:
+            Khong co gia tri tra ve.
+
+        Ngoai le:
+            Khong phat sinh; viec kiem tra khoa bat buoc do `tu_yaml` dam nhan.
         """
         self._du_lieu = du_lieu
 
@@ -92,8 +111,12 @@ class CauHinh:
     def __eq__(self, other: object) -> bool:
         """So sanh hai doi tuong CauHinh theo noi dung.
 
+        Tham so:
+            other: doi tuong can so sanh voi the hien hien tai.
+
         Tra ve:
-            True neu hai ban co cung noi dung cau hinh.
+            True neu doi tuong kia cung la CauHinh va co cung noi dung;
+            False trong moi truong hop con lai.
         """
         if not isinstance(other, CauHinh):
             return False

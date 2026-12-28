@@ -62,23 +62,24 @@ def test_ve_bieu_do_ho_so_khi_thieu_nam_tai_chinh(df_mau: pd.DataFrame) -> None:
     for ten_nganh in nam["nhom_nganh"].unique():
         mau[ten_nganh] = "blue"
     hinh = BoVeBieuDo(ho_so=ho_so)._ve_ho_so(nam, mau)
-    # Đọc số hồ sơ trực tiếp từ các điểm trên biểu đồ H3.
-    tong = 0
+    # Đọc số hồ sơ từ đường chính (có nhãn nhóm ngành) của biểu đồ H3;
+    # đoạn cuối năm 2026 được tách thành nét đứt/marker rỗng riêng.
+    cac_duong_chinh = [d for d in hinh.axes[0].lines if d.get_label() in mau]
+    tong = sum(sum(d.get_ydata()) for d in cac_duong_chinh)
     theo_nam = {}
-    for duong in hinh.axes[0].lines:
-        so_ho_so = duong.get_ydata()
-        tong += sum(so_ho_so)
+    for duong in cac_duong_chinh:
         if duong.get_label() == nganh:
-            cac_nam = duong.get_xdata()
-            for i in range(len(cac_nam)):
-                theo_nam[cac_nam[i]] = so_ho_so[i]
+            for nam_x, so_ho_so in zip(duong.get_xdata(), duong.get_ydata()):
+                theo_nam[nam_x] = so_ho_so
 
     assert theo_nam[2024] == 12
     assert theo_nam[2025] == 6
     assert tong == 18
+    assert any(d.get_linestyle() == "--" for d in hinh.axes[0].lines)
+    assert any("Năm cuối" in t.get_text() for t in hinh.axes[0].texts)
 
 
-def test_khong_cong_lap_ho_so_efts(df_mau, tmp_path):
+def test_ve_bieu_do_khong_cong_lap_ho_so_efts(df_mau, tmp_path):
     # Hai dòng cùng công ty và năm có thể làm số hồ sơ tăng gấp đôi.
     ho_so = pd.DataFrame({
         "cik": ["0001045810", "0001045810"],
@@ -90,30 +91,76 @@ def test_khong_cong_lap_ho_so_efts(df_mau, tmp_path):
         bo_ve.ve_tat_ca(df_mau, tmp_path)
 
 
-def test_h2_co_chu_giai_tang_giam(df_mau: pd.DataFrame) -> None:
-    """Hình 2 phải có chú giải Tăng/Giảm trong ảnh, đúng màu thanh đang vẽ."""
+def test_ve_bieu_do_h2_mot_panel_chu_giai_nhom_nganh(df_mau: pd.DataFrame) -> None:
+    """Hình 2 chỉ còn một panel biên lợi nhuận, chú giải theo nhóm ngành."""
     dn = BoPhanTich().tinh_thay_doi_doanh_nghiep(BoPhanTich().tinh_chi_so_nam(df_mau))
     hinh = BoVeBieuDo()._ve_hieu_qua(dn)
+    assert len(hinh.axes) == 1
     chu_thich = []
-    cac_handle = []
     for ax in hinh.axes:
         leg = ax.get_legend()
         if leg is not None:
             chu_thich.extend(t.get_text() for t in leg.get_texts())
-            cac_handle.extend(leg.legend_handles)
-    for leg in hinh.legends:
-        chu_thich.extend(t.get_text() for t in leg.get_texts())
-        cac_handle.extend(leg.legend_handles)
-    assert {"Tăng", "Giảm"} <= set(chu_thich)
-    # Màu ô chú giải phải khớp màu thanh: xanh #008476 (tăng), cam #bd502d (giảm).
-    from matplotlib.colors import to_hex
-
-    mau_theo_nhan = {nhan: to_hex(h.get_facecolor()) for nhan, h in zip(chu_thich, cac_handle)}
-    assert mau_theo_nhan["Tăng"] == "#008476"
-    assert mau_theo_nhan["Giảm"] == "#bd502d"
+    assert set(chu_thich) == set(dn["nhom_nganh"].unique())
+    # MSFT có trong mẫu nên được chú thích ở đầu thanh; không cố định giá trị.
+    assert any(t.get_text().startswith("MSFT (") for t in hinh.axes[0].texts)
 
 
-def test_mac_dinh_khong_phu_thuoc_thu_muc_lam_viec(df_mau, tmp_path, monkeypatch):
+def test_ve_bieu_do_h4_co_hoi_quy_va_chu_thich_tuong_quan(df_mau: pd.DataFrame) -> None:
+    """Hình 4 có đường hồi quy, chữ Pearson/Spearman tính từ dữ liệu và chú thích điểm."""
+    dn = BoPhanTich().tinh_thay_doi_doanh_nghiep(BoPhanTich().tinh_chi_so_nam(df_mau))
+    mau = {ten: "blue" for ten in dn["nhom_nganh"].unique()}
+    hinh = BoVeBieuDo()._ve_tuong_quan(dn, mau)
+    ax = hinh.axes[0]
+    noi_dung = " ".join(t.get_text() for t in ax.texts)
+    assert "Pearson r =" in noi_dung
+    assert "Spearman ρ =" in noi_dung
+    assert "(n = 4)" in noi_dung
+    assert "MSFT" in noi_dung
+    assert any(line.get_label() == "Hồi quy tuyến tính" for line in ax.lines)
+    leg = ax.get_legend()
+    assert leg is not None
+    assert "Hồi quy tuyến tính" in [t.get_text() for t in leg.get_texts()]
+
+
+def test_ve_bieu_do_doi_ma_van_ve_duoc_va_chu_thich_theo_du_lieu(
+    df_mau: pd.DataFrame, tmp_path: Path
+) -> None:
+    """Đổi toàn bộ mã doanh nghiệp: vẫn vẽ đủ bốn hình và chú thích động."""
+    doi_ma = {
+        "ORCL": "AA", "MSFT": "BB", "TXN": "CC", "IBM": "DD", "PLTR": "EE",
+        "NVDA": "FF", "META": "GG", "JNJ": "HH",
+    }
+    df_doi = df_mau.copy()
+    df_doi["symbol"] = df_doi["symbol"].map(lambda ma: doi_ma.get(ma, ma))
+
+    tep = ve_bieu_do(df=df_doi, thu_muc_ra=str(tmp_path / "hinh_doi_ma"))
+    assert len(tep) == 4
+    assert all(p.is_file() for p in tep)
+
+    bo = BoVeBieuDo()
+    dn_goc = BoPhanTich().tinh_thay_doi_doanh_nghiep(
+        BoPhanTich().tinh_chi_so_nam(df_mau)
+    )
+    dn_doi = BoPhanTich().tinh_thay_doi_doanh_nghiep(
+        BoPhanTich().tinh_chi_so_nam(df_doi)
+    )
+    h2_goc = bo._ve_hieu_qua(dn_goc)
+    h2_doi = bo._ve_hieu_qua(dn_doi)
+    chu_thich_h2_doi = [t.get_text() for t in h2_doi.axes[0].texts]
+    assert len(chu_thich_h2_doi) == len(h2_goc.axes[0].texts)
+    # Mã mới của META (GG) có chênh lệch biên lớn nhất trong mẫu.
+    assert any(t.startswith("GG (") for t in chu_thich_h2_doi)
+    assert any(t.startswith("HH (") for t in chu_thich_h2_doi)
+
+    mau = {ten: "blue" for ten in dn_doi["nhom_nganh"].unique()}
+    h4_doi = bo._ve_tuong_quan(dn_doi, mau)
+    noi_dung_doi = " ".join(t.get_text() for t in h4_doi.axes[0].texts)
+    assert "BB" in noi_dung_doi
+    assert "GG" in noi_dung_doi
+
+
+def test_ve_bieu_do_mac_dinh_khong_phu_thuoc_thu_muc_lam_viec(df_mau, tmp_path, monkeypatch):
     # Không có cau_hinh.yaml trong cwd: cấu hình mặc định vẫn đọc từ gốc kho.
     monkeypatch.chdir(tmp_path)
     assert not (tmp_path / "cau_hinh.yaml").exists()

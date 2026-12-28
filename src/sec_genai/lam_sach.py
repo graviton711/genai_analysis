@@ -13,7 +13,18 @@ DUONG_DAN_CAU_HINH = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
 
 
 class BoLamSach:
-    """Bo lam sach du lieu hop nhat tho theo 5 buoc va ghi nhan thong ke."""
+    """Bo lam sach du lieu hop nhat tho theo 5 buoc va ghi nhan thong ke.
+
+    Tham so:
+        cau_hinh: Doi tuong CauHinh chua tham so loc, anh xa va cot sach.
+
+    Tra ve:
+        The hien BoLamSach dung duoc bang `xu_ly` va thuoc tinh
+        `bao_cao_gan_nhat` de lay bon chi so thong ke khuyet tat.
+
+    Ngoai le:
+        Khong phat sinh khi khoi tao; loi du lieu do `xu_ly` phat sinh.
+    """
 
     def __init__(self, cau_hinh: CauHinh) -> None:
         """Khoi tao bo lam sach voi doi tuong cau hinh dung chung.
@@ -257,8 +268,10 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
 
     Tham so:
         truoc: DataFrame du lieu hop nhat tho truoc khi lam sach.
-        sau: Bang ket qua tuong ung. Cac chi so duoc tinh lai tu truoc de
-            dem ca nhung dong bi loai trong qua trinh lam sach.
+        sau: Bang ket qua tuong ung, duoc chap nhan de tuong thich giao
+            dien theo yeu cau. Tham so nay khong duoc dung truc tiep: cac
+            chi so duoc tinh lai bang cach chay lai BoLamSach(truoc).xu_ly()
+            de dem ca nhung dong bi loai trong qua trinh lam sach.
 
     Tra ve:
         Tu dien 4 khoa int: gia_tri_thieu, ban_ghi_trung,

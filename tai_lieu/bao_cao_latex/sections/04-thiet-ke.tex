@@ -2,8 +2,9 @@
 
 Mã nguồn được tách thành các lớp phụ trách đọc tệp, ghép nguồn, làm sạch, phân tích và vẽ hình để từng bước có thể kiểm tra độc lập bằng dữ liệu mẫu. Hình~\ref{fig:so-do-lop} trình bày quan hệ giữa các lớp trong gói \texttt{sec\_genai}; \texttt{chay.py} điều phối bốn giai đoạn \texttt{nap}, \texttt{lam-sach}, \texttt{phan-tich}, \texttt{bieu-do}.
 
-\begin{figure}[!htbp]
+\begin{figure}[H]
 \centering
+\resizebox{0.80\textwidth}{!}{%
 \begin{tikzpicture}[
   font=\scriptsize,
   class/.style={draw=hcmusblue, rounded corners=2pt, fill=hcmusblue!4, align=center, inner sep=3pt, line width=0.45pt},
@@ -35,7 +36,8 @@ Mã nguồn được tách thành các lớp phụ trách đọc tệp, ghép ng
 \draw[flow] (analyze.south) -- node[right, font=\scriptsize, align=left] {bảng sạch và hồ sơ EFTS} (plot.north);
 \draw[flow] (analyze.east) -- (out1.west);
 \draw[flow] (plot.east) -- (out2.west);
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{Sơ đồ quan hệ giữa các lớp trong \texttt{src/sec\_genai}. Mũi tên tam giác rỗng chỉ kế thừa (lớp con hướng lên lớp cha); mũi tên đặc chỉ luồng dữ liệu. Bốn lớp \texttt{BoHopNhatNguon}, \texttt{BoLamSach}, \texttt{BoPhanTich}, \texttt{BoVeBieuDo} đều chứa \texttt{CauHinh}; riêng \texttt{BoVeBieuDo} chứa thêm \texttt{BoPhanTich}.}
 \label{fig:so-do-lop}
 \end{figure}
@@ -44,8 +46,8 @@ Mã nguồn được tách thành các lớp phụ trách đọc tệp, ghép ng
 
 Các tệp Company Facts và EFTS có cấu trúc JSON lồng nhau, còn danh mục cổ phiếu là tệp CSV; cả ba đều cần đọc tệp, kiểm tra cột và chuẩn hóa CIK. Lớp cơ sở trừu tượng \texttt{BoNapDuLieu} gồm phương thức trừu tượng \texttt{nap(Path) -> DataFrame} và hai phương thức dùng chung \texttt{kiem\_tra\_duong\_dan}, \texttt{kiem\_tra\_cot}. Ba lớp con \texttt{NapSecFacts}, \texttt{NapSecEfts}, \texttt{NapSp500Csv} chỉ viết lại \texttt{nap} cho định dạng tương ứng, nhờ vậy quy tắc kiểm tra tệp và cột chỉ nằm ở một nơi.
 
-Các lớp còn lại dùng quan hệ chứa thay vì kế thừa. \texttt{BoHopNhatNguon} nhận \texttt{CauHinh} và ba bộ nạp qua hàm khởi tạo, nên khi kiểm thử có thể truyền hai doanh nghiệp mẫu cùng CIK để kiểm tra khử trùng mà không cần dữ liệu thật. \texttt{BoLamSach}, \texttt{BoPhanTich} và \texttt{BoVeBieuDo} mỗi lớp chứa một \texttt{CauHinh}; \texttt{BoVeBieuDo} chứa thêm một đối tượng \texttt{BoPhanTich} để dùng lại đúng công thức tính chỉ số. Quan hệ chứa phù hợp vì các lớp phối hợp theo luồng dữ liệu, không phải là một loại của nhau.
+Các lớp còn lại dùng quan hệ chứa: \texttt{BoHopNhatNguon} nhận \texttt{CauHinh} và ba bộ nạp qua hàm khởi tạo (khi kiểm thử có thể truyền hai doanh nghiệp mẫu cùng CIK mà không cần dữ liệu thật); \texttt{BoLamSach}, \texttt{BoPhanTich}, \texttt{BoVeBieuDo} mỗi lớp chứa một \texttt{CauHinh}, riêng \texttt{BoVeBieuDo} chứa thêm \texttt{BoPhanTich} để dùng lại đúng công thức tính chỉ số. Quan hệ chứa phù hợp vì các lớp phối hợp theo luồng dữ liệu, không phải là một loại của nhau.
 
 \subsection{Cấu hình và xử lý lỗi}
 
-\texttt{CauHinh} đọc tệp \texttt{cau\_hinh.yaml} và cung cấp đường dẫn, mốc năm, ngưỡng độ dài kỳ, danh sách thẻ, thứ tự ưu tiên thẻ, cách ánh xạ nhóm ngành, cụm từ tìm kiếm và seed. Thay đổi thứ tự ưu tiên thẻ trong tệp cấu hình có tác dụng ngay mà không phải sửa mã. Thiếu khóa bắt buộc hoặc tệp cấu hình sai định dạng phát \texttt{LoiCauHinhError}. Nếu bảng thiếu cột \texttt{val}, chương trình phát \texttt{ThieuCotError} kèm tên cột; bảng rỗng hoặc cột toàn giá trị thiếu phát \texttt{LoiDuLieuError}; các lớp ngoại lệ cùng kế thừa từ \texttt{LoiDuAnError}. Lệnh \texttt{chay.py -{}-giai-doan tat-ca} nạp bảng EFTS một lần rồi dùng chung cho bước ghép và bước vẽ biểu đồ.
+\texttt{CauHinh} đọc \texttt{cau\_hinh.yaml} và cung cấp đường dẫn, mốc năm, ngưỡng độ dài kỳ, danh sách thẻ, thứ tự ưu tiên thẻ, ánh xạ nhóm ngành, cụm từ tìm kiếm và seed; thay đổi cấu hình có tác dụng ngay mà không phải sửa mã. Thiếu khóa bắt buộc phát \texttt{LoiCauHinhError}; thiếu cột \texttt{val} phát \texttt{ThieuCotError}; bảng rỗng hoặc cột toàn giá trị thiếu phát \texttt{LoiDuLieuError} (cùng kế thừa \texttt{LoiDuAnError}). Lệnh \texttt{chay.py -{}-giai-doan tat-ca} nạp EFTS một lần rồi dùng chung cho bước ghép và vẽ biểu đồ.

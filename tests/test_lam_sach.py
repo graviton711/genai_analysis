@@ -30,13 +30,13 @@ def df_mau() -> pd.DataFrame:
 
 
 # 1. BoLamSach.__init__ & __repr__
-def test_bo_lam_sach_khoi_tao_va_repr(cau_hinh: CauHinh) -> None:
+def test_lam_sach_khoi_tao_va_repr(cau_hinh: CauHinh) -> None:
     bo = BoLamSach(cau_hinh)
     assert repr(bo) == "BoLamSach(nam=2018..2026, ky=330..385d)"
 
 
 # 2. BoLamSach.xu_ly (bất biến df gốc, gọi 2 lần giống nhau, đủ 5 bước)
-def test_xu_ly_khong_sua_df_goc_va_goi_2_lan_nhu_nhau(
+def test_lam_sach_khong_sua_df_goc_va_goi_2_lan_nhu_nhau(
     cau_hinh: CauHinh, df_mau: pd.DataFrame
 ) -> None:
     bo = BoLamSach(cau_hinh)
@@ -53,7 +53,7 @@ def test_xu_ly_khong_sua_df_goc_va_goi_2_lan_nhu_nhau(
     assert bc_lan_1 == bc_lan_2
 
 
-def test_xu_ly_nam_53_tuan_ngay_loi_va_khu_trung(
+def test_lam_sach_nam_53_tuan_ngay_loi_va_khu_trung(
     cau_hinh: CauHinh, df_mau: pd.DataFrame
 ) -> None:
     bo = BoLamSach(cau_hinh)
@@ -91,7 +91,7 @@ def test_xu_ly_nam_53_tuan_ngay_loi_va_khu_trung(
     assert float(msft_rev.iloc[0]["val"]) == pytest.approx(245122.0)
 
 
-def test_xu_ly_khu_trung_uu_tien_filed_som_nhat_truoc_thu_tu_tag(
+def test_lam_sach_khu_trung_uu_tien_filed_som_nhat_truoc_thu_tu_tag(
     cau_hinh: CauHinh, df_mau: pd.DataFrame
 ) -> None:
     df = df_mau.copy()
@@ -116,7 +116,7 @@ def test_xu_ly_khu_trung_uu_tien_filed_som_nhat_truoc_thu_tu_tag(
 
 
 # 3. BoLamSach.bao_cao_gan_nhat (@property chỉ đọc, 4 khóa int)
-def test_bao_cao_gan_nhat_la_property_va_du_4_khoa(
+def test_thong_ke_lam_sach_bao_cao_gan_nhat_la_property_va_du_4_khoa(
     cau_hinh: CauHinh, df_mau: pd.DataFrame
 ) -> None:
     bo = BoLamSach(cau_hinh)
@@ -190,7 +190,7 @@ def test_thong_ke_lam_sach_thieu_cot(df_mau: pd.DataFrame) -> None:
         thong_ke_lam_sach(truoc=df_mau.drop(columns="val"), sau=sau)
 
 
-def test_anh_xa_tag_uu_tien_theo_cau_hinh_khi_cung_filed(cau_hinh, df_mau):
+def test_lam_sach_anh_xa_tag_uu_tien_theo_cau_hinh_khi_cung_filed(cau_hinh, df_mau):
     """Thu tu anh_xa_tag trong cau_hinh.yaml thang khi cung ngay filed."""
     anh_xa = cau_hinh.anh_xa_tag
     assert anh_xa["revenue"][:2] == [

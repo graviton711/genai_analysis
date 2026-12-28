@@ -18,21 +18,11 @@ $\Delta x_i$ dương nghĩa là tỷ trọng tăng, ví dụ tăng từ 5\% lên
 
 \subsection{Tăng trưởng doanh thu}
 
-Tốc độ tăng doanh thu của doanh nghiệp $i$ trong năm $t$ là:
-\begin{equation}
-g_{it} = 100\left(\frac{D_{it}}{D_{i,t-1}} - 1\right),
-\label{eq:tang-truong}
-\end{equation}
-chỉ tính khi có hai năm liền nhau và doanh thu năm trước khác 0, nên bắt đầu từ năm 2019. Hình~\ref{fig:hieu-qua} so sánh trung bình $g_{it}$ của hai giai đoạn; chênh lệch giữa hai trung bình có đơn vị điểm phần trăm, khác với tốc độ tăng của một năm đơn lẻ.
+Tốc độ tăng doanh thu $g_{it} = 100\,(D_{it}/D_{i,t-1} - 1)$ chỉ tính khi có hai năm liền nhau và doanh thu năm trước khác 0, nên bắt đầu từ năm 2019. Chỉ tiêu này được tính sẵn trong bảng theo doanh nghiệp (\texttt{ket\_qua/bang/b2\_thay\_doi\_theo\_doanh\_nghiep.csv}) nhưng không nằm trong hai câu hỏi chính, nên báo cáo không vẽ hay kết luận riêng về nó.
 
 \subsection{Mức độ đề cập GenAI và tương quan}
 
-Gọi $F_i$ là tổng số hồ sơ đề cập GenAI giai đoạn 2023--2026 của doanh nghiệp $i$. Mức độ đề cập bình quân của nhóm $g$ là $h_g = \frac{1}{11}\sum_{i \in g} F_i$, trong đó mỗi doanh nghiệp đóng góp một giá trị. Tỷ số giữa nhóm cao nhất và thấp nhất:
-\[
-\frac{h_{\text{Phần mềm}}}{h_{\text{Y tế \& Công nghiệp}}}
-= \frac{187/11}{13/11} = \frac{187}{13} \approx 14{,}38.
-\]
-Bốn nhóm cùng 11 doanh nghiệp nên tỷ số bình quân bằng tỷ số tổng; cách tính không chia cho tổng số hồ sơ doanh nghiệp đã nộp. Với $x_i = F_i$ và $y_i = \Delta c_i$ hoặc $\Delta r_i$, hệ số tương quan Pearson trên các cặp đủ dữ liệu là:
+Gọi $F_i$ là tổng số hồ sơ đề cập GenAI giai đoạn 2023--2026 của doanh nghiệp $i$. Mức độ đề cập bình quân của nhóm $g$ là $h_g = \frac{1}{11}\sum_{i \in g} F_i$, mỗi doanh nghiệp đóng góp một giá trị. Tỷ số cao nhất/thấp nhất là $(187/11)/(13/11) = 187/13 \approx 14{,}38$; bốn nhóm cùng 11 doanh nghiệp nên tỷ số bình quân bằng tỷ số tổng, và cách tính không chia cho tổng số hồ sơ doanh nghiệp đã nộp. Với $x_i = F_i$ và $y_i = \Delta c_i$ hoặc $\Delta r_i$, hệ số tương quan Pearson trên các cặp đủ dữ liệu là:
 \begin{equation}
 \rho = \frac{\sum_i (x_i - \bar{x})(y_i - \bar{y})}
 {\sqrt{\sum_i (x_i - \bar{x})^2 \sum_i (y_i - \bar{y})^2}}.

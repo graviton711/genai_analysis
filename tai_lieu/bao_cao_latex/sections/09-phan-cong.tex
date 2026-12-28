@@ -2,27 +2,27 @@
 
 \subsection{Lịch sử làm việc}
 
-Kho mã khởi tạo ngày 26/10/2026 (cấu trúc thư mục, cấu hình, ghim phiên bản thư viện). Tháng 11, nhóm chốt hợp đồng dữ liệu, thống nhất bốn nhóm ngành và mốc dữ liệu 24/11/2026. Tháng 12: làm sạch đầu tháng, ba bộ nạp và lớp ghép nguồn giữa tháng, \texttt{chay.py} đủ bốn giai đoạn cùng kiểm thử trong tuần cuối. Ngày 27/12/2026, rà soát và gộp các nhánh vào \texttt{main}, chốt kết quả phân tích và bốn biểu đồ.
+Khởi tạo 26/10/2026; tháng 11/2026 chốt hợp đồng dữ liệu, bốn nhóm ngành, tải dữ liệu; tháng 12 làm sạch, ba bộ nạp, lớp ghép, \texttt{chay.py} đủ bốn giai đoạn. Ngày 27/12/2026 gộp nhánh vào \texttt{main}; ngày 28/12/2026 mở rộng độ bền vững và vẽ lại Hình~2--4.
 
-Tại mốc rà soát ngày 27/12/2026 (commit \texttt{0779dad}), lịch sử Git sau khi gộp tên tác giả trùng có 56 commit: Phan Đặng Thái Sơn 23, Trần Đăng Khoa 10, Vũ Tuấn Đạt 23; cả ba đều đạt tối thiểu 10 commit. Cách gộp tên và bảng theo dõi đầy đủ ở \texttt{PHAN\_CONG.md}. Trong rà soát, nhóm sửa ưu tiên thẻ doanh thu/R\&D khớp \texttt{cau\_hinh.yaml}, quy tắc chọn bản ghi nộp sớm nhất, CapEx NVDA 2023, đường dẫn cấu hình theo vị trí tệp, và cho \texttt{tat-ca} nạp EFTS một lần.
+Tại mốc 28/12/2026 (khi chốt báo cáo), Git có 58 commit: Sơn 26, Khoa 10, Đạt 22 (cách gộp tên và sửa chữa rà soát chi tiết ở \texttt{PHAN\_CONG.md}).
 
 \subsection{Phân công}
 
-Bảng~\ref{tab:phan-cong} ghi phần việc chính, chốt theo hợp đồng dữ liệu trước khi làm song song trên ba nhánh \path{feat/nap-du-lieu}, \path{feat/lam-sach}, \path{feat/phan-tich-bieu-do}.
+Bảng~\ref{tab:phan-cong} ghi phần việc chính (chốt trước khi làm song song trên ba nhánh feat/*).
 
 \begin{table}[H]
 \centering
 \footnotesize
-\renewcommand{\arraystretch}{0.92}
+\renewcommand{\arraystretch}{0.85}
 \caption{Phân công công việc của Nhóm 29.}
 \label{tab:phan-cong}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 MSSV & Họ và tên & Phần phụ trách chính \\
 \midrule
-25280041 & Phan Đặng Thái Sơn & \texttt{cau\_hinh.yaml} và lớp \texttt{CauHinh}, lớp cơ sở \texttt{BoNapDuLieu} cùng ngoại lệ, ba bộ nạp, \texttt{BoHopNhatNguon}, \texttt{chay.py}; kiểm thử nạp và lệnh chạy. \\
-25280021 & Trần Đăng Khoa & \texttt{BoLamSach} (năm tài chính, khử trùng), kiểm thử làm sạch, từ điển dữ liệu. \\
-25280097 & Vũ Tuấn Đạt & Notebook khảo sát, \texttt{BoPhanTich}, \texttt{BoVeBieuDo}; kiểm thử phân tích/biểu đồ, bốn biểu đồ. \\
+25280041 & Phan Đặng Thái Sơn & \texttt{CauHinh}, \texttt{BoNapDuLieu} + ngoại lệ, ba bộ nạp, \texttt{BoHopNhatNguon}, \texttt{chay.py}; test nạp/chạy. \\
+25280021 & Trần Đăng Khoa & \texttt{BoLamSach}, test làm sạch, từ điển dữ liệu. \\
+25280097 & Vũ Tuấn Đạt & Notebook, \texttt{BoPhanTich}, \texttt{BoVeBieuDo}; test phân tích/biểu đồ. \\
 \bottomrule
 \end{tabularx}
 \end{table}

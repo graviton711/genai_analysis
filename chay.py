@@ -105,7 +105,10 @@ def _duong_dan_tuong_doi(duong_dan: Path) -> str:
         duong_dan: duong dan can doi.
 
     Tra ve:
-        Chuoi duong dan dung dau '/' de ghi vao tom_tat.json.
+        Chuoi duong dan dung dau '/' khi nam trong goc kho de ghi vao
+        tom_tat.json va nhat_ky.log; neu nam ngoai goc kho (vi du thu muc
+        tam khi kiem thu) chi tra ten tep, de nhat ky khong chua duong dan
+        tuyet doi.
     """
     duong_dan = Path(duong_dan)
     if not duong_dan.is_absolute():
@@ -113,7 +116,7 @@ def _duong_dan_tuong_doi(duong_dan: Path) -> str:
     try:
         return duong_dan.resolve().relative_to(GOC).as_posix()
     except ValueError:
-        return duong_dan.as_posix()
+        return duong_dan.name
 
 
 def _thiet_lap_nhat_ky(cau_hinh: Any) -> Path:
@@ -240,18 +243,45 @@ class _NapEftsDaTai:
     BoHopNhatNguon chi can giao dien nap(duong_dan) -> DataFrame, nen lop bao
     noi bo nay dung lai duoc bang EFTS da tai ma khong doi API cong khai cua
     sec_genai.nap.
+
+    Tham so:
+        bang: Bang EFTS da tai san voi cac cot cik, nam_nop va so ho so.
+
+    Tra ve:
+        The hien _NapEftsDaTai tra ban sao bang da tai qua `nap`.
+
+    Ngoai le:
+        Khong phat sinh khi khoi tao; bang da tai do noi goi dam bao hop le.
     """
 
     def __init__(self, bang: pd.DataFrame) -> None:
-        """Giu bang EFTS da tai de tra lai cho moi lan nap."""
+        """Giu bang EFTS da tai de tra lai cho moi lan nap.
+
+        Tham so:
+            bang: Bang EFTS da tai san can giu lai.
+
+        Tra ve:
+            Khong co gia tri tra ve.
+        """
         self._bang = bang
 
     def nap(self, duong_dan: Path) -> pd.DataFrame:
-        """Tra ban sao bang EFTS da tai, bo qua duong dan tep goc."""
+        """Tra ban sao bang EFTS da tai, bo qua duong dan tep goc.
+
+        Tham so:
+            duong_dan: Duong dan tep goc bi bo qua vi bang da co san.
+
+        Tra ve:
+            Ban sao cua bang EFTS da tai, khong chia se du lieu goc.
+        """
         return self._bang.copy()
 
     def __repr__(self) -> str:
-        """Mo ta ngan rang day la bo nap EFTS da tai san."""
+        """Mo ta ngan rang day la bo nap EFTS da tai san.
+
+        Tra ve:
+            Chuoi "NapSecEfts(da_tai)" de ghi nhat ky.
+        """
         return "NapSecEfts(da_tai)"
 
 
@@ -292,7 +322,7 @@ def _chay_nap(cau_hinh: Any, ho_so: pd.DataFrame | None = None) -> dict[str, Any
         "Xong giai doan nap: tep_ra=%s, so_dong_vao=%d, so_dong_ra=%d, "
         "so_dong_loai=0, ly_do='nap va hop nhat 3 nguon, khong loai dong', "
         "thoi_gian=%.2fs",
-        duong_dan_ra, len(df), len(df), thoi_gian,
+        _duong_dan_tuong_doi(duong_dan_ra), len(df), len(df), thoi_gian,
     )
     return {"so_dong_vao": len(df), "so_dong_ra": len(df), "so_dong_loai": 0}
 
@@ -326,8 +356,8 @@ def _chay_lam_sach(cau_hinh: Any) -> dict[str, Any]:
     LOGGER.info(
         "Xong giai doan lam-sach: tep_vao=%s, tep_ra=%s, so_dong_vao=%d, "
         "so_dong_ra=%d, so_dong_loai=%d, ly_do='%s', thoi_gian=%.2fs",
-        duong_dan_vao, duong_dan_ra, len(df_truoc), len(df_sau), so_dong_loai,
-        thong_ke, thoi_gian,
+        _duong_dan_tuong_doi(duong_dan_vao), _duong_dan_tuong_doi(duong_dan_ra),
+        len(df_truoc), len(df_sau), so_dong_loai, thong_ke, thoi_gian,
     )
     return {
         "so_dong_tho": len(df_truoc),
@@ -374,7 +404,7 @@ def _chay_phan_tich(cau_hinh: Any) -> dict[str, Any]:
         "Xong giai doan phan-tich: tep_vao=%s, so_dong_vao=%d, so_dong_ra=%d, "
         "so_dong_loai=0, ly_do='tong hop va tinh chi so, khong loai dong', "
         "bang=%s, thoi_gian=%.2fs",
-        duong_dan_vao, len(df), len(df), danh_sach_bang, thoi_gian,
+        _duong_dan_tuong_doi(duong_dan_vao), len(df), len(df), danh_sach_bang, thoi_gian,
     )
     return {"ket_qua": ket_qua, "bang": danh_sach_bang}
 
@@ -427,7 +457,7 @@ def _chay_bieu_do(
         "Xong giai doan bieu-do: tep_vao=%s, so_dong_vao=%d, so_dong_ra=%d, "
         "so_dong_loai=0, ly_do='xuat hinh, khong loai dong', so_hinh=%d, "
         "thoi_gian=%.2fs",
-        duong_dan_vao, len(df), len(df), len(hinh), thoi_gian,
+        _duong_dan_tuong_doi(duong_dan_vao), len(df), len(df), len(hinh), thoi_gian,
     )
     return {"hinh": hinh}
 
@@ -500,8 +530,8 @@ def _chay_tat_ca(cau_hinh: Any) -> dict[str, Any]:
     LOGGER.info(
         "Xong tat-ca: tom_tat=%s, so_dong_tho=%d, so_dong_sach=%d, "
         "so_bang=%d, so_hinh=%d, thoi_gian=%.2fs",
-        duong_dan_tom_tat, tom_tat["so_dong_tho"], tom_tat["so_dong_sach"],
-        len(tom_tat["bang"]), len(tom_tat["hinh"]), thoi_gian,
+        _duong_dan_tuong_doi(duong_dan_tom_tat), tom_tat["so_dong_tho"],
+        tom_tat["so_dong_sach"], len(tom_tat["bang"]), len(tom_tat["hinh"]), thoi_gian,
     )
     return tom_tat
 
@@ -551,7 +581,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         _thiet_lap_nhat_ky(cau_hinh)
-        LOGGER.info("Cau hinh: %r, tep=%s", cau_hinh, duong_dan_cau_hinh)
+        LOGGER.info(
+            "Cau hinh: %r, tep=%s", cau_hinh, _duong_dan_tuong_doi(duong_dan_cau_hinh)
+        )
         if tham_so.giai_doan == "tat-ca":
             _chay_tat_ca(cau_hinh)
         else:
